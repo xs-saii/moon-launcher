@@ -5,7 +5,7 @@ use std::net::SocketAddr;
 
 use crate::downloader::engine::{DownloadEngine, DownloadTask};
 use crate::java::detector::{JavaDetector, JavaRuntime};
-use crate::java::extractor::extract_zip;
+use crate::java::extractor::{extract_tar_gz, extract_zip};
 use crate::paths::FluxPaths;
 
 #[derive(Debug, Deserialize)]
@@ -134,8 +134,11 @@ impl AdoptiumManager {
         engine.download_batch(vec![download_task], app_handle).await?;
 
         // Extract archive
-        if archive_dest.extension().map(|e| e == "zip").unwrap_or(false) {
+        let archive_name = archive_dest.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        if archive_name.ends_with(".zip") {
             extract_zip(&archive_dest, &target_runtime_dir)?;
+        } else if archive_name.ends_with(".tar.gz") || archive_name.ends_with(".tgz") {
+            extract_tar_gz(&archive_dest, &target_runtime_dir)?;
         } else {
             return Err(format!("Unsupported archive format for {}", archive_dest.display()));
         }

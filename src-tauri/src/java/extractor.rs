@@ -61,3 +61,22 @@ pub fn extract_zip(archive_path: &Path, destination: &Path) -> Result<(), String
 
     Ok(())
 }
+
+pub fn extract_tar_gz(archive_path: &Path, destination: &Path) -> Result<(), String> {
+    fs::create_dir_all(destination).map_err(|e| format!("Failed to create destination dir: {}", e))?;
+
+    let status = std::process::Command::new("tar")
+        .arg("-xzf")
+        .arg(archive_path)
+        .arg("--strip-components=1")
+        .arg("-C")
+        .arg(destination)
+        .status()
+        .map_err(|e| format!("Failed to execute tar: {}", e))?;
+
+    if !status.success() {
+        return Err(format!("tar extraction failed with exit code {:?}", status.code()));
+    }
+
+    Ok(())
+}
