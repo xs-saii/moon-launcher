@@ -74,6 +74,17 @@ fn is_newer_version(latest: &str, current: &str) -> bool {
 
 #[tauri::command]
 pub async fn check_for_launcher_updates() -> Result<UpdateInfo, String> {
+    if option_env!("MOON_OFFLINE_BUILD") == Some("1") {
+        return Ok(UpdateInfo {
+            available: false,
+            current_version: CURRENT_VERSION.to_string(),
+            latest_version: CURRENT_VERSION.to_string(),
+            release_notes: String::new(),
+            download_url: None,
+            published_at: None,
+        });
+    }
+
     let client = reqwest::Client::builder()
         .user_agent("FluxLauncher-Updater")
         .timeout(std::time::Duration::from_secs(10))

@@ -1,0 +1,59 @@
+name: Build Linux Offline Launcher
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-linux-offline:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux Tauri dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build 1.21.11 Moon Mod
+        run: |
+          cd moon-mod
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+          cp build/libs/moonmod-3.1.0.jar ../src-tauri/resources/moonmod.jar
+
+      - name: Install frontend dependencies & build Linux offline bundle
+        env:
+          MOON_OFFLINE_BUILD: "1"
+        run: |
+          npm ci
+          npm run tauri build -- --bundles appimage,deb --features only-121
+
+      - name: Upload Linux Offline Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: moon-launcher-linux-offline
+          path: |
+            src-tauri/target/release/bundle/appimage/*.AppImage
+            src-tauri/target/release/bundle/deb/*.deb

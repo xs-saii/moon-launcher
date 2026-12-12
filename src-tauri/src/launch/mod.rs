@@ -948,13 +948,20 @@ async fn sync_companion_mod_ota(
 /// Returns the appropriate bundled Moon Client companion jar filename and bytes for the given Minecraft version.
 pub fn get_companion_for_version(mc_version: &str) -> Option<(&'static str, &'static [u8])> {
     match mc_version {
+        #[cfg(not(feature = "only-121"))]
         "26.1" => Some(("moonmod-26.1.jar", include_bytes!("../../resources/moonmod-26.1.jar"))),
+        #[cfg(not(feature = "only-121"))]
         "26.1.1" => Some(("moonmod-26.1.1.jar", include_bytes!("../../resources/moonmod-26.1.1.jar"))),
+        #[cfg(not(feature = "only-121"))]
         "26.1.2" => Some(("moonmod-26.1.2.jar", include_bytes!("../../resources/moonmod-26.1.2.jar"))),
+        #[cfg(not(feature = "only-121"))]
         "26.2" => Some(("moonmod-26.2.jar", include_bytes!("../../resources/moonmod-26.2.jar"))),
+        #[cfg(not(feature = "only-121"))]
         "26.3" => Some(("moonmod-26.3.jar", include_bytes!("../../resources/moonmod-26.3.jar"))),
+        #[cfg(not(feature = "only-121"))]
         "26.4" => Some(("moonmod-26.4.jar", include_bytes!("../../resources/moonmod-26.4.jar"))),
         _ if mc_version.starts_with("1.21") => Some(("moonmod.jar", include_bytes!("../../resources/moonmod.jar"))),
+        #[cfg(not(feature = "only-121"))]
         _ if mc_version.starts_with("1.16") => Some(("fluxmod-1.16.jar", include_bytes!("../../resources/fluxmod-1.16.jar"))),
         _ => None,
     }

@@ -1,6 +1,7 @@
 # Build & dependencies
 node_modules/
 dist/
+dist-linux/
 src-tauri/target/
 crates/**/target/
 .fluxlauncher/

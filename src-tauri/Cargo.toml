@@ -5,6 +5,10 @@ description = "High-performance desktop Minecraft launcher"
 authors = ["Moon Launcher Team"]
 edition = "2021"
 
+[features]
+default = []
+only-121 = []
+
 [lib]
 name = "flux_launcher_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
