@@ -28,7 +28,7 @@ public class ZoomManager {
             return;
         }
 
-        boolean holding = FluxKeyBinds.zoomKey.isPressed();
+        boolean holding = isHoldingZoomKey();
         if (holding) {
             if (targetZoom <= 1.005f && currentZoom <= 1.005f) {
                 lastFrameTime = System.nanoTime();
@@ -51,7 +51,7 @@ public class ZoomManager {
             return false;
         }
 
-        if (FluxKeyBinds.zoomKey.isPressed() && cfg.zoom.scrollZoom) {
+        if (isHoldingZoomKey() && cfg.zoom.scrollZoom) {
             if (vertical > 0) {
                 // Scroll Up: Zoom In deeper
                 scrollZoomFactor = Math.min(18.0f, scrollZoomFactor + 1.0f);
@@ -105,7 +105,25 @@ public class ZoomManager {
     }
 
     public static boolean isHoldingZoomKey() {
-        return FluxKeyBinds.zoomKey != null && FluxKeyBinds.zoomKey.isPressed();
+        if (FluxKeyBinds.zoomKey == null) return false;
+        net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+        if (mc == null || mc.currentScreen != null || com.fluxlauncher.mod.vector.FluxVectorOverlay.visible) {
+            return false;
+        }
+        if (FluxKeyBinds.zoomKey.isPressed()) return true;
+        if (mc.getWindow() == null || mc.getWindow().getHandle() == 0L) return false;
+        try {
+            String tKey = FluxKeyBinds.zoomKey.getBoundKeyTranslationKey();
+            if (tKey == null) return false;
+            net.minecraft.client.util.InputUtil.Key key = net.minecraft.client.util.InputUtil.fromTranslationKey(tKey);
+            long win = mc.getWindow().getHandle();
+            if (key.getCategory() == net.minecraft.client.util.InputUtil.Type.KEYSYM) {
+                return org.lwjgl.glfw.GLFW.glfwGetKey(win, key.getCode()) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+            } else if (key.getCategory() == net.minecraft.client.util.InputUtil.Type.MOUSE) {
+                return org.lwjgl.glfw.GLFW.glfwGetMouseButton(win, key.getCode()) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+            }
+        } catch (Throwable ignored) {}
+        return false;
     }
 
     public static float getCurrentZoom() {

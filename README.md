@@ -31,3 +31,10 @@ A fast, lightweight Minecraft desktop launcher built with Tauri, React, and Rust
 | `src/` | Tauri React + TypeScript launcher frontend |
 | `src-tauri/` | Rust backend and Minecraft launch pipeline |
 | `moon-mod/` | Fabric companion mod (`1.21.11`) |
+
+---
+
+## License
+
+Copyright (c) 2026 Moon Launcher Team. All Rights Reserved.  
+See [LICENSE](LICENSE) for full terms — personal viewing/compiling only; redistribution, rebranding, derivative launchers/clients, and commercial use are strictly prohibited.

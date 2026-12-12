@@ -251,6 +251,12 @@ public abstract class CapeFeatureRendererMixin extends FeatureRenderer<PlayerEnt
         if (!FluxConfigManager.get().masterEnabled || state == null || state.invisible) return;
         renderEquippedAccessory(matrices, queue, light, state);
 
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc != null && mc.player != null && state.id == mc.player.getId() && FluxConfigManager.get().selectedCape == 0) {
+            ci.cancel();
+            return;
+        }
+
         SkinTextures skin = state.skinTextures;
         if (skin == null) return;
         AssetInfo.TextureAsset capeAsset = skin.cape();

@@ -2080,11 +2080,48 @@ public final class FluxVectorDashboard {
         float curY = y;
 
         // Section 1: Animated Capes
-        text("ANIMATED CAPES", rightX, curY, 3, COLOR_TEXT_MUTED);
-        String coinBadge = "Moon Coins: " + MoonCoinsManager.getCoins() + "  (+100 in " + MoonCoinsManager.getFormattedTimeUntilNextReward() + ")";
-        float[] cbSz = textSize(coinBadge, 3);
-        text(coinBadge, rightX + rightW - cbSz[0], curY, 3, new float[]{0.98f, 0.84f, 0.36f, 1.0f});
-        curY += 14f;
+        text("ANIMATED CAPES", rightX, curY + 3f, 3, COLOR_TEXT_MUTED);
+        {
+            String balStr = String.format("%,d", MoonCoinsManager.getCoins());
+            String timerStr = "+100 in " + MoonCoinsManager.getFormattedTimeUntilNextReward();
+            float[] balSz = textSize(balStr, 3);
+            float[] timSz = textSize(timerStr, 3);
+            float pillH = 22f;
+            float coinIconD = 12f;
+            float pillW = 10f + coinIconD + 6f + balSz[0] + 10f + 1f + 10f + timSz[0] + 10f;
+            float pillX = rightX + rightW - pillW;
+            float pillY = curY - 4f;
+            boolean coinHov = hit(pillX, pillY, pillW, pillH);
+
+            // Premium gold-accented glass wallet pill
+            fillRect(pillX, pillY, pillW, pillH, 11f, new float[]{0.12f, 0.10f, 0.05f, coinHov ? 0.94f : 0.84f});
+            strokeRect(pillX, pillY, pillW, pillH, 11f, 1f, new float[]{0.96f, 0.80f, 0.30f, coinHov ? 0.65f : 0.36f});
+
+            // Vector gold Moon Coin emblem
+            float icX = pillX + 9f;
+            float icY = pillY + (pillH - coinIconD) * 0.5f;
+            fillRect(icX, icY, coinIconD, coinIconD, coinIconD * 0.5f, new float[]{0.98f, 0.78f, 0.22f, 1.0f});
+            fillRect(icX + 2f, icY + 2f, coinIconD - 4f, coinIconD - 4f, (coinIconD - 4f) * 0.5f, new float[]{0.68f, 0.48f, 0.08f, 1.0f});
+            fillRect(icX + 3.5f, icY + 3.5f, 3.5f, 3.5f, 1.75f, new float[]{1.0f, 0.94f, 0.66f, 0.95f});
+
+            float textY = pillY + (pillH - balSz[1]) * 0.5f - 0.5f;
+            float balX = icX + coinIconD + 6f;
+            text(balStr, balX, textY, 3, new float[]{1.0f, 0.90f, 0.50f, 1.0f});
+
+            // Vertical divider
+            float divX = balX + balSz[0] + 9f;
+            fillRect(divX, pillY + 5f, 1f, pillH - 10f, 0f, withAlpha(WHITE, 0.14f));
+
+            // Countdown + live progress bar
+            float timX = divX + 10f;
+            text(timerStr, timX, textY - 1.5f, 3, new float[]{0.84f, 0.86f, 0.90f, 0.94f});
+            float secsLeft = MoonCoinsManager.getSecondsUntilNextReward();
+            float prog = Math.max(0.02f, Math.min(1.0f, (3600f - secsLeft) / 3600f));
+            float barY = pillY + pillH - 4.5f;
+            fillRect(timX, barY, timSz[0], 2f, 1f, withAlpha(WHITE, 0.10f));
+            fillRect(timX, barY, timSz[0] * prog, 2f, 1f, new float[]{0.98f, 0.80f, 0.24f, 0.95f});
+        }
+        curY += 22f;
 
         int capeCount = FluxCapeManager.CAPE_NAMES.length;
         float cardGap = 6f;

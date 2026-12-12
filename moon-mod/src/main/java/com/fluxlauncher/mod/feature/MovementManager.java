@@ -16,6 +16,8 @@ public class MovementManager {
     private static boolean wasScreenOpen = false;
     private static boolean sneakHeldWasDown = false;
     private static long sneakHeldStartMs = 0L;
+    private static boolean toggleSprintKeyWasDown = false;
+    private static boolean toggleSneakKeyWasDown = false;
 
     /**
      * Applied before player movement ticks so toggled states take effect cleanly on the exact tick.
@@ -81,7 +83,10 @@ public class MovementManager {
         }
 
         // 1. Toggle Sprint: dedicated Toggle Sprint key OR tapping vanilla Sprint key
-        boolean dedicatedSprintTap = FluxKeyBinds.toggleSprintKey != null && FluxKeyBinds.toggleSprintKey.wasPressed();
+        boolean rawToggleSprintDown = isVanillaKeyPhysicallyDown(client, FluxKeyBinds.toggleSprintKey);
+        boolean dedicatedSprintTap = (FluxKeyBinds.toggleSprintKey != null && FluxKeyBinds.toggleSprintKey.wasPressed())
+                || (rawToggleSprintDown && !toggleSprintKeyWasDown);
+        toggleSprintKeyWasDown = rawToggleSprintDown;
         boolean vanillaSprintTap = cfg.movement.toggleSprint && client.options.sprintKey.wasPressed();
         if (dedicatedSprintTap || vanillaSprintTap) {
             if (!cfg.movement.toggleSprint) {
@@ -100,7 +105,10 @@ public class MovementManager {
         }
 
         // 2. Toggle Sneak: dedicated Toggle Sneak key always toggles; quick tap (<260ms) of vanilla Sneak key also toggles when enabled
-        boolean dedicatedSneakTap = FluxKeyBinds.toggleSneakKey != null && FluxKeyBinds.toggleSneakKey.wasPressed();
+        boolean rawToggleSneakDown = isVanillaKeyPhysicallyDown(client, FluxKeyBinds.toggleSneakKey);
+        boolean dedicatedSneakTap = (FluxKeyBinds.toggleSneakKey != null && FluxKeyBinds.toggleSneakKey.wasPressed())
+                || (rawToggleSneakDown && !toggleSneakKeyWasDown);
+        toggleSneakKeyWasDown = rawToggleSneakDown;
         if (dedicatedSneakTap) {
             if (!cfg.movement.toggleSneak) {
                 cfg.movement.toggleSneak = true;
