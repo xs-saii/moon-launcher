@@ -36,5 +36,5 @@ A fast, lightweight Minecraft desktop launcher built with Tauri, React, and Rust
 
 ## License
 
-Copyright (c) 2026 Moon Launcher Team. All Rights Reserved.  
-See [LICENSE](LICENSE) for full terms — personal viewing/compiling only; redistribution, rebranding, derivative launchers/clients, and commercial use are strictly prohibited.
+Copyright (c) 2026 Moon Launcher Team.  
+Licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — see [LICENSE](LICENSE). Any modified or hosted derivative work must disclose its full source code under AGPL-3.0.
