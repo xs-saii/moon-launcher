@@ -83,7 +83,10 @@ impl ModpackInstaller {
                 if rel.is_empty() {
                     continue;
                 }
-                let target_path = destination.join(rel);
+                let target_path = match crate::java::extractor::safe_join_relative(destination, rel) {
+                    Some(p) => p,
+                    None => continue,
+                };
 
                 if item.is_dir() {
                     fs::create_dir_all(&target_path)
@@ -158,7 +161,8 @@ impl ModpackInstaller {
             }
 
             if let Some(primary_url) = file.downloads.first() {
-                let target_path = instance_dir.join(&file.path);
+                let target_path = crate::java::extractor::safe_join_relative(&instance_dir, &file.path)
+                    .ok_or_else(|| format!("Unsafe file path in modpack manifest: {}", file.path))?;
                 if let Some(parent) = target_path.parent() {
                     let _ = fs::create_dir_all(parent);
                 }

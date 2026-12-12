@@ -126,7 +126,8 @@ public final class MoonCoinsManager {
             long nextBuckets = data.totalPlaySeconds / REWARD_INTERVAL_SECONDS;
             if (nextBuckets > prevBuckets) {
                 long earned = (nextBuckets - prevBuckets) * REWARD_AMOUNT;
-                data.coins += (int) Math.min(100_000L, earned);
+                long updated = Math.min(1_000_000_000L, (long) data.coins + Math.min(100_000L, earned));
+                data.coins = (int) Math.max(0L, updated);
                 rewarded = true;
             }
             if (rewarded || (data.totalPlaySeconds % 15L == 0L)) {
@@ -193,7 +194,7 @@ public final class MoonCoinsManager {
             return ActionResult.EQUIPPED;
         }
 
-        if (data.coins < def.price) {
+        if (def.price < 0 || data.coins < def.price) {
             return ActionResult.INSUFFICIENT_COINS;
         }
 
@@ -212,7 +213,13 @@ public final class MoonCoinsManager {
             data.deviceId = devId;
             data.sig = sign(data, devId);
             Files.createDirectories(WALLET_PATH.getParent());
-            Files.write(WALLET_PATH, GSON.toJson(data).getBytes(StandardCharsets.UTF_8));
+            Path tmp = WALLET_PATH.resolveSibling("moon_coins.json.tmp");
+            Files.write(tmp, GSON.toJson(data).getBytes(StandardCharsets.UTF_8));
+            try {
+                Files.move(tmp, WALLET_PATH, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            } catch (Throwable atomicUnsupported) {
+                Files.move(tmp, WALLET_PATH, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
         } catch (Throwable ignored) {}
     }
 

@@ -365,9 +365,12 @@ public final class FluxCosmeticsSync {
 
     private static void downloadTexture(String url, String key, java.util.function.Consumer<Identifier> onReady) {
         try {
-            HttpRequest req = HttpRequest.newBuilder().uri(URI.create(url)).timeout(Duration.ofSeconds(5)).GET().build();
+            URI uri = URI.create(url);
+            String scheme = uri.getScheme();
+            if (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme)) return;
+            HttpRequest req = HttpRequest.newBuilder().uri(uri).timeout(Duration.ofSeconds(5)).GET().build();
             HttpResponse<byte[]> res = HTTP.send(req, HttpResponse.BodyHandlers.ofByteArray());
-            if (res.statusCode() == 200 && res.body() != null && res.body().length > 0) {
+            if (res.statusCode() == 200 && res.body() != null && res.body().length > 0 && res.body().length <= 4 * 1024 * 1024) {
                 byte[] bytes = res.body();
                 MinecraftClient mc = MinecraftClient.getInstance();
                 if (mc != null) {

@@ -92,6 +92,9 @@ impl ContentManager {
             "shader" | "shaders" | "shaderpack" | "shaderpacks" => instance_dir.join("shaderpacks"),
             "datapack" | "datapacks" => {
                 let world = world_name.unwrap_or("world");
+                if world.contains("..") || world.contains('/') || world.contains('\\') || world.is_empty() {
+                    return Err("Invalid world name for datapack destination".to_string());
+                }
                 instance_dir.join("saves").join(world).join("datapacks")
             }
             "modpack" | "modpacks" => {

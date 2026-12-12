@@ -380,7 +380,10 @@ pub fn import_profile(import_path: String) -> Result<ProfileMetadata, String> {
             continue;
         }
 
-        let out_path = target_dir.join(&entry_name);
+        let out_path = match crate::java::extractor::safe_join_relative(&target_dir, &entry_name) {
+            Some(p) => p,
+            None => continue,
+        };
         if file.is_dir() {
             let _ = fs::create_dir_all(&out_path);
         } else {
