@@ -47,17 +47,22 @@ public final class FluxMusicThumbnailCache {
     private static final Map<String, byte[]> PENDING_BYTES = new ConcurrentHashMap<>();
     private static final Map<String, Integer> GL_CACHE = new ConcurrentHashMap<>();
     private static final Set<String> IN_FLIGHT = ConcurrentHashMap.newKeySet();
+    private static long lastUploadNs = 0L;
 
     public static int getTextureId(String url) {
         if (url == null || url.isBlank()) return 0;
         Integer existing = GL_CACHE.get(url);
         if (existing != null) return existing;
 
-        byte[] raw = PENDING_BYTES.remove(url);
-        if (raw != null) {
-            int glId = uploadTexture(raw);
-            GL_CACHE.put(url, glId);
-            return glId;
+        long now = System.nanoTime();
+        if (now - lastUploadNs >= 16_000_000L) {
+            byte[] raw = PENDING_BYTES.remove(url);
+            if (raw != null) {
+                lastUploadNs = now;
+                int glId = uploadTexture(raw);
+                GL_CACHE.put(url, glId);
+                return glId;
+            }
         }
 
         if (IN_FLIGHT.add(url)) {

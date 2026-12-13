@@ -73,24 +73,42 @@ public class FluxConfigManager {
         }
     }
 
-    public static synchronized void save() {
-        if (configFilePath == null) {
+    private static final java.util.concurrent.ExecutorService SAVE_EXEC =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "FluxConfig-Save");
+                t.setDaemon(true);
+                return t;
+            });
+
+    public static void save() {
+        final Path targetPath = configFilePath;
+        if (targetPath == null) {
             return;
         }
-
-        try {
-            Path parent = configFilePath.getParent();
-            if (parent != null && !Files.exists(parent)) {
-                Files.createDirectories(parent);
+        final String jsonSnapshot;
+        synchronized (FluxConfigManager.class) {
+            jsonSnapshot = GSON.toJson(currentConfig);
+        }
+        Runnable writeTask = () -> {
+            synchronized (FluxConfigManager.class) {
+                try {
+                    Path parent = targetPath.getParent();
+                    if (parent != null && !Files.exists(parent)) {
+                        Files.createDirectories(parent);
+                    }
+                    Path tmpPath = targetPath.resolveSibling(targetPath.getFileName() + ".tmp");
+                    Files.writeString(tmpPath, jsonSnapshot, StandardCharsets.UTF_8);
+                    Files.move(tmpPath, targetPath, StandardCopyOption.REPLACE_EXISTING);
+                    LOGGER.debug("Saved fluxmod.json successfully.");
+                } catch (IOException e) {
+                    LOGGER.error("Failed to save fluxmod.json: {}", e.getMessage(), e);
+                }
             }
-
-            File file = configFilePath.toFile();
-            try (FileWriter writer = new FileWriter(file, StandardCharsets.UTF_8)) {
-                GSON.toJson(currentConfig, writer);
-            }
-            LOGGER.debug("Saved fluxmod.json successfully.");
-        } catch (IOException e) {
-            LOGGER.error("Failed to save fluxmod.json: {}", e.getMessage(), e);
+        };
+        if ("Render thread".equals(Thread.currentThread().getName())) {
+            SAVE_EXEC.submit(writeTask);
+        } else {
+            writeTask.run();
         }
     }
 

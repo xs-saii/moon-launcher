@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class FluxMusicManager {
     private FluxMusicManager() {}
 
-    private static final ExecutorService SEARCH_EXEC = Executors.newSingleThreadExecutor(r -> {
+    private static final ExecutorService SEARCH_EXEC = Executors.newFixedThreadPool(2, r -> {
         Thread t = new Thread(r, "FluxMusic-Search");
         t.setDaemon(true);
         return t;
@@ -409,7 +409,7 @@ public final class FluxMusicManager {
                         AudioFormat fmt = new AudioFormat((float) activeSampleRate, 16, channels, true, false);
                         DataLine.Info info = new DataLine.Info(SourceDataLine.class, fmt);
                         line = (SourceDataLine) AudioSystem.getLine(info);
-                        line.open(fmt, 16384);
+                        line.open(fmt, 65536);
                         line.start();
                         activeLine = line;
                     }
