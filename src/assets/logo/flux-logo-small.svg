@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="flux-main" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="55%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+  </defs>
+  <path d="M 30 16 H 52 L 40 112 H 18 Z" fill="url(#flux-main)"/>
+  <path d="M 52 16 H 108 L 104 34 H 48 Z" fill="url(#flux-main)"/>
+  <path d="M 46 56 H 92 L 88 74 H 42 Z" fill="url(#flux-main)"/>
+</svg>

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <!-- Deep Midnight Cyan Acrylic Fill -->
+    <linearGradient id="cyanGlassFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d1b2a" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#08101a" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#050a12" stop-opacity="0.92"/>
+    </linearGradient>
+
+    <!-- Flux Cyan Starlight Rim -->
+    <linearGradient id="cyanRimStroke" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.46"/>
+      <stop offset="35%" stop-color="#7dd3fc" stop-opacity="0.32"/>
+      <stop offset="70%" stop-color="#38bdf8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.14"/>
+    </linearGradient>
+
+    <!-- Subtle Cyan Inner Glow -->
+    <linearGradient id="cyanInnerSheen" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.03"/>
+    </linearGradient>
+  </defs>
+
+  <path d="M 64,0.75 A 63.25 63.25 0 0 0 0.75,64 L 64,64 Z" 
+        fill="url(#cyanGlassFill)"/>
+
+  <path d="M 64,1.75 A 62.25 62.25 0 0 0 1.75,64" 
+        stroke="url(#cyanInnerSheen)" 
+        stroke-width="1" 
+        stroke-linecap="butt" 
+        fill="none"/>
+
+  <path d="M 64,0.75 A 63.25 63.25 0 0 0 0.75,64" 
+        stroke="url(#cyanRimStroke)" 
+        stroke-width="1.5" 
+        stroke-linecap="butt" 
+        fill="none"/>
+</svg>

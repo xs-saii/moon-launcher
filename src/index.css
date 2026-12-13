@@ -1,0 +1,358 @@
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('./assets/fonts/JetBrainsMono-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('./assets/fonts/JetBrainsMono-Medium.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('./assets/fonts/JetBrainsMono-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@keyframes moonPanoramaPan {
+  0% {
+    transform: scale(1.12) translate3d(-1.5%, -1%, 0);
+  }
+  50% {
+    transform: scale(1.18) translate3d(1.5%, 1%, 0);
+  }
+  100% {
+    transform: scale(1.12) translate3d(-1.5%, -1%, 0);
+  }
+}
+
+.moon-bg-pan {
+  animation: moonPanoramaPan 28s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes heroTreeSwayLeft {
+  0%, 100% {
+    transform: rotate(-1.4deg) skewX(-0.8deg);
+  }
+  50% {
+    transform: rotate(1.6deg) skewX(1deg);
+  }
+}
+
+@keyframes heroTreeSwayRight {
+  0%, 100% {
+    transform: rotate(1.2deg) skewX(0.7deg);
+  }
+  50% {
+    transform: rotate(-1.5deg) skewX(-0.9deg);
+  }
+}
+
+@keyframes heroBranchSway {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-1.8deg);
+  }
+  50% {
+    transform: translate3d(3px, 1px, 0) rotate(1.4deg);
+  }
+}
+
+@keyframes heroMistDrift {
+  0%, 100% {
+    transform: translate3d(-3%, 0, 0) scaleX(1);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate3d(4%, -2px, 0) scaleX(1.06);
+    opacity: 0.55;
+  }
+}
+
+.hero-tree-sway-left {
+  transform-origin: bottom center;
+  animation: heroTreeSwayLeft 6.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.hero-tree-sway-right {
+  transform-origin: bottom center;
+  animation: heroTreeSwayRight 7.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.hero-branch-sway {
+  transform-origin: top left;
+  animation: heroBranchSway 5.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.hero-mist-drift {
+  animation: heroMistDrift 11s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@layer components {
+  .moon-card {
+    background: rgba(18, 19, 24, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    transition: border-color 160ms ease, background-color 160ms ease;
+  }
+  .moon-card:hover {
+    background: rgba(24, 26, 33, 0.96);
+    border-color: rgba(255, 255, 255, 0.16);
+  }
+  .moon-btn-primary {
+    background: #eceef2;
+    color: #0b0c10;
+    font-weight: 700;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+    transition: background-color 140ms ease, transform 110ms ease;
+  }
+  .moon-btn-primary:hover {
+    background: #ffffff;
+  }
+  .moon-btn-primary:active {
+    transform: scale(0.98);
+  }
+}
+
+@layer base {
+  html, body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+}
+
+/* -------------------------------------------------------------
+ * FLUX UNIFIED DESIGN TOKEN SYSTEM (OBSIDIAN MONOLITH)
+ * Single source of truth for Launcher and Companion
+ * ----------------------------------------------------------- */
+
+:root,
+:root[data-theme="black"] {
+  /* Surfaces - Exact In-Game FluxTheme Monochrome Tokens */
+  --color-bg: #121214;
+  --color-bg-elevated: #18181b;
+  --color-bg-surface: #1e1e21;
+  --color-bg-card: #29292c;
+  --color-bg-card-hover: #303034;
+
+  /* Glass/Panel Foundations */
+  --glass-bg: rgba(24, 24, 27, 0.92);
+  --glass-bg-hover: rgba(41, 41, 44, 0.95);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-border-subtle: rgba(255, 255, 255, 0.05);
+  --glass-border-highlight: rgba(232, 232, 234, 0.22);
+  --blur-strength: 12px;
+
+  /* Typography */
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #d4d4d8;
+  --color-text-muted: #a1a1aa;
+  --color-text-dim: #71717a;
+
+  /* Status Tokens */
+  --color-status-success: #10b981;
+  --color-status-warning: #f59e0b;
+  --color-status-danger: #ef4444;
+
+  /* Scrollbar Minimalist */
+  --scrollbar-track: rgba(9, 9, 11, 0.85);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.18);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.35);
+  --scrollbar-thumb-active: rgba(255, 255, 255, 0.55);
+
+  /* Shared typography and motion rhythm */
+  --font-ui: "Inter Variable", "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-technical: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  --motion-fast: 140ms;
+  --motion-standard: 190ms;
+  --motion-ease: cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+/* -------------------------------------------------------------
+ * ACCENT MODE: CYAN (Option 1: Single Electric Cyan Accent)
+ * ----------------------------------------------------------- */
+:root,
+:root[data-theme="black"],
+:root[data-accent="monochrome"],
+:root[data-accent="cyan"] {
+  --color-primary: #ffffff;
+  --color-secondary: #f4f4f5;
+  --color-accent: #ffffff;
+  --color-accent-start: #ffffff;
+  --color-accent-mid: #f4f4f5;
+  --color-accent-end: #e4e4e7;
+  --color-accent-rail: #ffffff;
+  --color-accent-border: rgba(255, 255, 255, 0.35);
+  --color-accent-subtle: rgba(255, 255, 255, 0.08);
+  --color-btn-primary-bg: #ffffff;
+  --color-btn-primary-hover: #e4e4e7;
+  --color-btn-primary-text: #09090b;
+  --accent-gradient: linear-gradient(135deg, #ffffff 0%, #f4f4f5 100%);
+  --accent-gradient-hover: linear-gradient(135deg, #f4f4f5 0%, #e4e4e7 100%);
+}
+
+html {
+  font-size: 16px;
+}
+
+*, *::before, *::after {
+  -webkit-font-smoothing: antialiased !important;
+  -moz-osx-font-smoothing: grayscale !important;
+  text-rendering: optimizeLegibility !important;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-ui);
+  font-style: normal;
+  font-synthesis: none;
+  font-feature-settings: "cv11", "ss01";
+  letter-spacing: -0.005em;
+  font-size: 13px;
+  line-height: 1.45;
+  background-color: var(--color-bg);
+  color: var(--color-text-secondary);
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Clean Flat Panel Primitive */
+.glass-panel {
+  background: #13151b;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition:
+    background-color var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease);
+}
+
+.glass-panel-interactive {
+  transition:
+    background-color var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease),
+    box-shadow var(--motion-fast) var(--motion-ease),
+    transform var(--motion-fast) var(--motion-ease);
+}
+
+.glass-panel-interactive:hover {
+  background: var(--glass-bg-hover);
+  border-color: var(--glass-border-highlight);
+  transform: translateY(-1px);
+}
+
+.launcher-tab-panel {
+  visibility: hidden;
+  opacity: 0;
+  transform: translate3d(0, 6px, 0);
+  pointer-events: none;
+  will-change: opacity, transform;
+  transition:
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 220ms;
+}
+
+.launcher-tab-panel.is-active {
+  visibility: visible;
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+
+/* Predictable keyboard focus across native and custom launcher controls. */
+:where(button, a, input, select, textarea, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid var(--color-accent-border);
+  outline-offset: 2px;
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+}
+
+button:disabled {
+  box-shadow: none;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+::selection {
+  color: var(--color-bg);
+  background: var(--color-text-primary);
+}
+
+/* Minimalist Precision Scrollbar (6px width, zero glow) */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+  border-left: 1px solid var(--glass-border-subtle);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 3px;
+  transition: background 0.15s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: var(--scrollbar-thumb-active);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Linear progress fill */
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+
+.animate-shimmer {
+  animation: shimmer 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

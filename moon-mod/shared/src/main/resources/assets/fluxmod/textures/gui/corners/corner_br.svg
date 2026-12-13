@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="glassFillBR" x1="100%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#080b12" stop-opacity="0.92"/>
+      <stop offset="60%" stop-color="#0a0e16" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#0e131d" stop-opacity="0.85"/>
+    </linearGradient>
+
+    <linearGradient id="rimStrokeBR" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#64748b" stop-opacity="0.14"/>
+      <stop offset="60%" stop-color="#475569" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#334155" stop-opacity="0.08"/>
+    </linearGradient>
+  </defs>
+
+  <path d="M 63.25,0 A 63.25 63.25 0 0 1 0,63.25 L 0,0 Z" 
+        fill="url(#glassFillBR)"/>
+
+  <path d="M 63.25,0 A 63.25 63.25 0 0 1 0,63.25" 
+        stroke="url(#rimStrokeBR)" 
+        stroke-width="1.5" 
+        stroke-linecap="butt" 
+        fill="none"/>
+</svg>

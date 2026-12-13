@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "fluxmod",
+  "version": "${version}",
+  "name": "Moon Client",
+  "description": "High-performance client enhancement companion for Moon Launcher.",
+  "authors": [
+    "Moon Launcher Team"
+  ],
+  "contact": {
+    "homepage": "https://github.com/fluxlauncher/app"
+  },
+  "license": "MIT",
+  "icon": "assets/fluxmod/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.fluxlauncher.mod.FluxModClient"
+    ]
+  },
+  "mixins": [
+    "fluxmod.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.14.0",
+    "minecraft": "*",
+    "java": ">=8"
+  },
+  "recommends": {
+    "fabric-api": "*"
+  }
+}

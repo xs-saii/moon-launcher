@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="flux-main" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="55%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+    <linearGradient id="flux-mid" x1="40" y1="56" x2="96" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7DD3FC"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <filter id="flux-glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="20"/>
+    </filter>
+  </defs>
+  <circle cx="64" cy="64" r="44" fill="#38BDF8" opacity="0.14" filter="url(#flux-glow)"/>
+  <path d="M 30 16 H 52 L 40 112 H 18 Z" fill="url(#flux-main)"/>
+  <path d="M 52 16 H 108 L 104 34 H 48 Z" fill="url(#flux-main)"/>
+  <path d="M 46 56 H 92 L 88 74 H 42 Z" fill="url(#flux-mid)"/>
+  <path d="M 56 90 H 84 L 82 96 H 54 Z" fill="#22D3EE" opacity="0.8"/>
+</svg>

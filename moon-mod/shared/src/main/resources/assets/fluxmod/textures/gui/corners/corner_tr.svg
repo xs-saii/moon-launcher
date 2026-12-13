@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="glassFillTR" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#141a26" stop-opacity="0.82"/>
+      <stop offset="50%" stop-color="#0d121c" stop-opacity="0.86"/>
+      <stop offset="100%" stop-color="#080b12" stop-opacity="0.90"/>
+    </linearGradient>
+
+    <linearGradient id="rimStrokeTR" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.38"/>
+      <stop offset="40%" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="75%" stop-color="#cbd5e1" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#94a3b8" stop-opacity="0.12"/>
+    </linearGradient>
+
+    <linearGradient id="innerSheenTR" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.02"/>
+    </linearGradient>
+  </defs>
+
+  <path d="M 0,0.75 A 63.25 63.25 0 0 1 63.25,64 L 0,64 Z" 
+        fill="url(#glassFillTR)"/>
+
+  <path d="M 0,1.75 A 62.25 62.25 0 0 1 62.25,64" 
+        stroke="url(#innerSheenTR)" 
+        stroke-width="1" 
+        stroke-linecap="butt" 
+        fill="none"/>
+
+  <path d="M 0,0.75 A 63.25 63.25 0 0 1 63.25,64" 
+        stroke="url(#rimStrokeTR)" 
+        stroke-width="1.5" 
+        stroke-linecap="butt" 
+        fill="none"/>
+</svg>

@@ -1,0 +1,112 @@
+package com.fluxlauncher.mod.config;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.fluxlauncher.mod.util.FluxLogger;
+
+import java.io.File;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.Instant;
+
+/**
+ * Manages loading, caching, saving, and fail-safe recovery of FluxConfig.
+ * Keeps an in-memory instance cached so that tick and render loops perform zero I/O.
+ */
+public class FluxConfigManager {
+    private static final FluxLogger LOGGER = FluxLogger.getLogger("FluxMod/Config");
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
+    private static FluxConfig currentConfig = new FluxConfig();
+    private static Path configFilePath;
+
+    public static FluxConfig get() {
+        return currentConfig;
+    }
+
+    public static void setConfig(FluxConfig config) {
+        if (config != null) {
+            currentConfig = config;
+            com.fluxlauncher.mod.theme.FluxTheme.applyTheme(currentConfig.getThemeEnum());
+        }
+    }
+
+    public static void init(Path baseConfigDir) {
+        configFilePath = baseConfigDir.resolve("fluxmod.json");
+        loadOrCreate();
+    }
+
+    public static synchronized void loadOrCreate() {
+        if (configFilePath == null) {
+            LOGGER.warn("Config file path not initialized, using default memory config.");
+            return;
+        }
+
+        File file = configFilePath.toFile();
+        if (!file.exists()) {
+            LOGGER.info("No fluxmod.json found, creating default configuration...");
+            currentConfig = new FluxConfig();
+            com.fluxlauncher.mod.theme.FluxTheme.applyTheme(currentConfig.getThemeEnum());
+            save();
+            return;
+        }
+
+        try (java.io.Reader reader = new java.io.InputStreamReader(new java.io.FileInputStream(file), StandardCharsets.UTF_8)) {
+            FluxConfig loaded = GSON.fromJson(reader, FluxConfig.class);
+            if (loaded == null) {
+                throw new IllegalStateException("Deserialized config was null");
+            }
+            currentConfig = loaded;
+            com.fluxlauncher.mod.theme.FluxTheme.applyTheme(currentConfig.getThemeEnum());
+            LOGGER.info("Successfully loaded fluxmod.json config (theme: {}).", currentConfig.theme);
+        } catch (Exception e) {
+            LOGGER.error("Failed to parse fluxmod.json! Recovering by backing up corrupt config and restoring defaults.", e);
+            handleCorruptConfigFile(file);
+            currentConfig = new FluxConfig();
+            com.fluxlauncher.mod.theme.FluxTheme.applyTheme(currentConfig.getThemeEnum());
+            save();
+        }
+    }
+
+    public static synchronized void save() {
+        if (configFilePath == null) {
+            return;
+        }
+
+        try {
+            Path parent = configFilePath.getParent();
+            if (parent != null && !Files.exists(parent)) {
+                Files.createDirectories(parent);
+            }
+
+            File file = configFilePath.toFile();
+            try (java.io.Writer writer = new java.io.OutputStreamWriter(new java.io.FileOutputStream(file), StandardCharsets.UTF_8)) {
+                GSON.toJson(currentConfig, writer);
+            }
+            LOGGER.debug("Saved fluxmod.json successfully.");
+        } catch (IOException e) {
+            LOGGER.error("Failed to save fluxmod.json: {}", e.getMessage(), e);
+        }
+    }
+
+    private static void handleCorruptConfigFile(File corruptFile) {
+        try {
+            long timestamp = Instant.now().toEpochMilli();
+            Path backupPath = corruptFile.toPath().resolveSibling("fluxmod.json.corrupt_" + timestamp);
+            Files.move(corruptFile.toPath(), backupPath, StandardCopyOption.REPLACE_EXISTING);
+            LOGGER.warn("Corrupt config preserved at: {}", backupPath.getFileName());
+        } catch (IOException e) {
+            LOGGER.error("Could not rename corrupt config file: {}", e.getMessage());
+        }
+    }
+
+    public static void resetToDefaults() {
+        currentConfig = new FluxConfig();
+        save();
+    }
+}

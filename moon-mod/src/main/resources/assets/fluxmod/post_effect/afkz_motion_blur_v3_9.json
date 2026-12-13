@@ -1,0 +1,93 @@
+{
+  "targets": {
+    "swap": {},
+    "previous": {
+      "persistent": true
+    }
+  },
+  "passes": [
+    {
+      "blend": {
+        "func": "add",
+        "srcrgb": "one",
+        "dstrgb": "zero"
+      },
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "fluxmod:post/afkz_temporal",
+      "uniforms": {
+        "AfkzFragmentUniforms": [
+          {
+            "name": "BlendSettings",
+            "type": "vec3",
+            "value": [
+              0.97,
+              2.0,
+              0.0
+            ]
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "sampler_name": "Diffuse",
+          "target": "minecraft:main"
+        },
+        {
+          "sampler_name": "Prev",
+          "target": "previous"
+        }
+      ],
+      "output": "swap"
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "minecraft:post/blit",
+      "uniforms": {
+        "BlitConfig": [
+          {
+            "name": "ColorModulate",
+            "type": "vec4",
+            "value": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "swap"
+        }
+      ],
+      "output": "previous"
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "minecraft:post/blit",
+      "uniforms": {
+        "BlitConfig": [
+          {
+            "name": "ColorModulate",
+            "type": "vec4",
+            "value": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "swap"
+        }
+      ],
+      "output": "minecraft:main"
+    }
+  ]
+}

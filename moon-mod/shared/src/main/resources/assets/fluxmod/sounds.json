@@ -1,0 +1,38 @@
+{
+  "ui_open": {
+    "category": "master",
+    "sounds": [
+      "fluxmod:ui_open"
+    ]
+  },
+  "ui_click": {
+    "category": "master",
+    "sounds": [
+      "fluxmod:ui_click"
+    ]
+  },
+  "ui_toggle_on": {
+    "category": "master",
+    "sounds": [
+      "fluxmod:ui_toggle_on"
+    ]
+  },
+  "ui_toggle_off": {
+    "category": "master",
+    "sounds": [
+      "fluxmod:ui_toggle_off"
+    ]
+  },
+  "ui_slide": {
+    "category": "master",
+    "sounds": [
+      "fluxmod:ui_slide"
+    ]
+  },
+  "ui_woosh": {
+    "category": "master",
+    "sounds": [
+      "fluxmod:ui_woosh"
+    ]
+  }
+}

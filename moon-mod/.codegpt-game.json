@@ -1,0 +1,31 @@
+{
+  "name": "flux-mod",
+  "engine": "fabric",
+  "build": {
+    "cmd": "cmd.exe",
+    "args": ["/c", "gradlew.bat", "build"]
+  },
+  "install": [
+    {
+      "from": "build/libs/fluxmod-2.0.0.jar",
+      "to": "run/mods/fluxmod.jar"
+    }
+  ],
+  "launch": {
+    "cmd": "cmd.exe",
+    "args": ["/c", "gradlew.bat", "runClient"]
+  },
+  "log": {
+    "paths": [
+      "run/logs/latest.log",
+      "run/crash-reports/*.txt"
+    ]
+  },
+  "ready": "Sound engine started|Done \\(\\d",
+  "window": "Flux Minecraft 1.21.11",
+  "sourceRoots": [
+    "src/main/java",
+    "src/main/resources"
+  ],
+  "vars": {}
+}

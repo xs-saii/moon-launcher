@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <!-- Deep Obsidian Cyan-Tinted Glass -->
+    <linearGradient id="glassFillCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f1f33" stop-opacity="0.86"/>
+      <stop offset="50%" stop-color="#0a1320" stop-opacity="0.89"/>
+      <stop offset="100%" stop-color="#060b12" stop-opacity="0.93"/>
+    </linearGradient>
+
+    <!-- Cyber Cyan Specular Rim -->
+    <linearGradient id="specularRimCyan" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.48"/>
+      <stop offset="35%" stop-color="#7dd3fc" stop-opacity="0.32"/>
+      <stop offset="70%" stop-color="#38bdf8" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.12"/>
+    </linearGradient>
+
+    <!-- Inner Neon Micro-Sheen -->
+    <linearGradient id="insetSheenCyan" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.03"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Base Glass Body -->
+  <path d="M 64,0.75 A 63.25 63.25 0 0 0 0.75,64 L 64,64 Z" 
+        fill="url(#glassFillCyan)"/>
+
+  <!-- Inner Soft Bevel Highlight (1px inset) -->
+  <path d="M 64,1.75 A 62.25 62.25 0 0 0 1.75,64" 
+        stroke="url(#insetSheenCyan)" 
+        stroke-width="1" 
+        stroke-linecap="butt" 
+        fill="none"/>
+
+  <!-- Specular Outer Rim Stroke -->
+  <path d="M 64,0.75 A 63.25 63.25 0 0 0 0.75,64" 
+        stroke="url(#specularRimCyan)" 
+        stroke-width="1.5" 
+        stroke-linecap="butt" 
+        fill="none"/>
+</svg>

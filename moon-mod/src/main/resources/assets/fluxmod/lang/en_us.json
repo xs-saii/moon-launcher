@@ -1,0 +1,11 @@
+{
+  "key.category.fluxmod.main": "Moon Client",
+  "key.fluxmod.menu": "Open Moon Menu",
+  "key.fluxmod.zoom": "Zoom",
+  "key.fluxmod.freelook": "Freelook 360",
+  "key.fluxmod.toggle_sprint": "Toggle Sprint",
+  "key.fluxmod.toggle_sneak": "Toggle Sneak",
+  "key.fluxmod.music_play_pause": "Music Play / Pause",
+  "key.fluxmod.music_next": "Music Next Track",
+  "key.fluxmod.inspect": "Inspect Weapon"
+}
