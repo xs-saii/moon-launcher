@@ -91,8 +91,8 @@ pub async fn check_for_launcher_updates() -> Result<UpdateInfo, String> {
         .build()
         .map_err(|e| e.to_string())?;
 
-    // 1. Check Cloudflare R2 Distribution Endpoint First (Fast CDN, Zero Egress Fees)
-    if !R2_UPDATE_URL.is_empty() {
+    // 1. Check Cloudflare R2 Distribution Endpoint First (Windows binary/zip updates)
+    if !cfg!(target_os = "linux") && !R2_UPDATE_URL.is_empty() {
         let manifest_url = if R2_UPDATE_URL.ends_with(".json") {
             R2_UPDATE_URL.to_string()
         } else {

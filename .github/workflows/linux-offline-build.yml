@@ -47,9 +47,10 @@ jobs:
           gradle build --no-daemon
           cp build/libs/moonmod-3.1.0.jar ../src-tauri/resources/moonmod.jar
 
-      - name: Install frontend dependencies & build Linux offline bundle
+      - name: Install frontend dependencies & build Linux bundle
         env:
-          MOON_OFFLINE_BUILD: "1"
+          MOON_UPDATE_URL: ${{ secrets.MOON_UPDATE_URL }}
+          MOON_UPDATE_TOKEN: ${{ secrets.MOON_UPDATE_TOKEN }}
         run: |
           npm ci
           npm run tauri build -- --bundles appimage,deb --features only-121
