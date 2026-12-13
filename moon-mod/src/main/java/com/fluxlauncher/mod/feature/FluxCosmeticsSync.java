@@ -88,11 +88,14 @@ public final class FluxCosmeticsSync {
 
     private static final Map<String, RemoteCosmetic> LOCAL_PEERS = new ConcurrentHashMap<>();
     private static final Map<UUID, RemoteCosmetic> CACHE = new ConcurrentHashMap<>();
+    private static final Map<String, RemoteCosmetic> NAME_CACHE = new ConcurrentHashMap<>();
     private static final Set<UUID> IN_FLIGHT = ConcurrentHashMap.newKeySet();
 
     private static final class RemoteCosmetic {
         int capeIndex = 0;
         boolean slim = false;
+        boolean isMoonUser = false;
+        long fetchedAtMs = 0L;
         String skinPath = "";
         SkinTextures skinTextures = null;
         Identifier customCapeId = null;
@@ -101,8 +104,16 @@ public final class FluxCosmeticsSync {
 
     public static boolean isFluxPeer(String username) {
         if (username == null || username.isBlank()) return false;
+        String clean = username.trim().toLowerCase();
         getLocalPeer(null, username);
-        return LOCAL_PEERS.containsKey("name:" + username.trim().toLowerCase());
+        if (LOCAL_PEERS.containsKey("name:" + clean)) return true;
+        RemoteCosmetic remote = NAME_CACHE.get(clean);
+        long now = System.currentTimeMillis();
+        if (remote != null && (now - remote.fetchedAtMs) < (remote.isMoonUser ? 30_000L : 15_000L)) {
+            return remote.isMoonUser;
+        }
+        getOrFetch(UUID.nameUUIDFromBytes(("OfflinePlayer:" + username.trim()).getBytes(StandardCharsets.UTF_8)), username);
+        return remote != null && remote.isMoonUser;
     }
 
     public static Identifier getRemoteCape(UUID uuid) {
@@ -317,8 +328,14 @@ public final class FluxCosmeticsSync {
         if (!cfg.syncCosmetics) return null;
 
         RemoteCosmetic existing = CACHE.get(uuid);
-        if (existing != null) return existing;
-        if (!IN_FLIGHT.add(uuid)) return null;
+        long now = System.currentTimeMillis();
+        if (existing != null) {
+            long ttl = existing.isMoonUser ? 30_000L : 15_000L;
+            if (now - existing.fetchedAtMs < ttl) {
+                return existing;
+            }
+        }
+        if (!IN_FLIGHT.add(uuid)) return existing;
 
         String configuredUrl = (cfg.cosmeticsApiUrl != null && !cfg.cosmeticsApiUrl.isBlank()) ? cfg.cosmeticsApiUrl : DEFAULT_RELAY_URL;
         String baseUrl = trimSlash(configuredUrl);
@@ -338,9 +355,11 @@ public final class FluxCosmeticsSync {
                         .build();
                 HttpResponse<String> res = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
                 RemoteCosmetic rc = new RemoteCosmetic();
+                rc.fetchedAtMs = System.currentTimeMillis();
                 if (res.statusCode() == 200 && res.body() != null && !res.body().isBlank()) {
                     JsonObject obj = GSON.fromJson(res.body(), JsonObject.class);
                     if (obj != null) {
+                        rc.isMoonUser = true;
                         if (obj.has("cape")) rc.capeIndex = obj.get("cape").getAsInt();
                         boolean slim = obj.has("slim") && obj.get("slim").getAsBoolean();
                         if (obj.has("skinUrl") && !obj.get("skinUrl").getAsString().isBlank()) {
@@ -354,13 +373,21 @@ public final class FluxCosmeticsSync {
                     }
                 }
                 CACHE.put(uuid, rc);
+                if (username != null && !username.isBlank()) {
+                    NAME_CACHE.put(username.trim().toLowerCase(), rc);
+                }
             } catch (Throwable ignored) {
-                CACHE.put(uuid, new RemoteCosmetic());
+                RemoteCosmetic miss = new RemoteCosmetic();
+                miss.fetchedAtMs = System.currentTimeMillis();
+                CACHE.put(uuid, miss);
+                if (username != null && !username.isBlank()) {
+                    NAME_CACHE.put(username.trim().toLowerCase(), miss);
+                }
             } finally {
                 IN_FLIGHT.remove(uuid);
             }
         });
-        return null;
+        return existing;
     }
 
     private static void downloadTexture(String url, String key, java.util.function.Consumer<Identifier> onReady) {
