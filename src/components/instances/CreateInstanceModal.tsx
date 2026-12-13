@@ -35,9 +35,9 @@ export const CreateInstanceModal: React.FC<CreateInstanceModalProps> = ({
   const [manifest, setManifest] = useState<MojangManifest | null>(null);
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState<"release" | "snapshot" | "all">("release");
-  const [selectedVersion, setSelectedVersion] = useState<string>("26.3");
+  const [selectedVersion, setSelectedVersion] = useState<string>("1.21.11");
   const [selectedLoader, setSelectedLoader] = useState<"vanilla" | "fabric">("fabric");
-  const [instanceName, setInstanceName] = useState<string>("Minecraft 26.3 (Fabric)");
+  const [instanceName, setInstanceName] = useState<string>("Minecraft 1.21.11 (Fabric)");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -52,7 +52,7 @@ export const CreateInstanceModal: React.FC<CreateInstanceModalProps> = ({
         const { invoke } = await import("@tauri-apps/api/core");
         const data = await invoke<MojangManifest>("fetch_version_manifest");
         setManifest(data);
-        const defaultVer = data.latest?.release || data.versions?.find((v) => v.type === "release")?.id || "26.3";
+        const defaultVer = data.versions?.find((v) => v.id === "1.21.11")?.id || data.latest?.release || "1.21.11";
         setSelectedVersion(defaultVer);
         setSelectedLoader("fabric");
         setInstanceName(`Minecraft ${defaultVer} (Fabric)`);

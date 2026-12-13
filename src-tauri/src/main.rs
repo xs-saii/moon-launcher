@@ -102,6 +102,14 @@ fn main() {
         let _ = std::fs::write(&path, msg);
     }));
 
+    #[cfg(target_os = "linux")]
+    {
+        // Prevent blank/corrupted WebKitGTK rendering on Wayland/NVIDIA/Mesa Linux
+        if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+            std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+        }
+    }
+
     #[cfg(target_os = "windows")]
     {
         ensure_single_instance_or_clean_orphans();
