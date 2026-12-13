@@ -92,37 +92,44 @@ pub async fn check_for_launcher_updates() -> Result<UpdateInfo, String> {
         .map_err(|e| e.to_string())?;
 
     // 1. Check Cloudflare R2 Distribution Endpoint First (Fast CDN, Zero Egress Fees)
-    let mut r2_req = client.get(R2_UPDATE_URL);
-    if !UPDATE_AUTH_TOKEN.is_empty() {
-        r2_req = r2_req
-            .header("X-Flux-Token", UPDATE_AUTH_TOKEN)
-            .header("Authorization", format!("Bearer {}", UPDATE_AUTH_TOKEN));
-    }
+    if !R2_UPDATE_URL.is_empty() {
+        let manifest_url = if R2_UPDATE_URL.ends_with(".json") {
+            R2_UPDATE_URL.to_string()
+        } else {
+            format!("{}/version.json", R2_UPDATE_URL.trim_end_matches('/'))
+        };
+        let mut r2_req = client.get(&manifest_url);
+        if !UPDATE_AUTH_TOKEN.is_empty() {
+            r2_req = r2_req
+                .header("X-Flux-Token", UPDATE_AUTH_TOKEN)
+                .header("Authorization", format!("Bearer {}", UPDATE_AUTH_TOKEN));
+        }
 
-    if let Ok(response) = r2_req.send().await {
-        if response.status().is_success() {
-            if let Ok(manifest) = response.json::<R2Manifest>().await {
-                let is_newer = is_newer_version(&manifest.version, CURRENT_VERSION);
-                // Prefer binary_url for seamless zero-installer updates
-                let target_url = manifest.binary_url.unwrap_or(manifest.download_url);
-                let resolved_url = if target_url.starts_with('/') {
-                    if let Ok(base) = reqwest::Url::parse(R2_UPDATE_URL) {
-                        base.join(&target_url).map(|u| u.to_string()).unwrap_or(target_url)
+        if let Ok(response) = r2_req.send().await {
+            if response.status().is_success() {
+                if let Ok(manifest) = response.json::<R2Manifest>().await {
+                    let is_newer = is_newer_version(&manifest.version, CURRENT_VERSION);
+                    // Prefer binary_url for seamless zero-installer updates
+                    let target_url = manifest.binary_url.unwrap_or(manifest.download_url);
+                    let resolved_url = if target_url.starts_with('/') {
+                        if let Ok(base) = reqwest::Url::parse(&manifest_url) {
+                            base.join(&target_url).map(|u| u.to_string()).unwrap_or(target_url)
+                        } else {
+                            target_url
+                        }
                     } else {
                         target_url
-                    }
-                } else {
-                    target_url
-                };
+                    };
 
-                return Ok(UpdateInfo {
-                    available: is_newer,
-                    current_version: CURRENT_VERSION.to_string(),
-                    latest_version: manifest.version,
-                    release_notes: manifest.release_notes.unwrap_or_else(|| "Performance improvements and bug fixes.".to_string()),
-                    download_url: Some(resolved_url),
-                    published_at: manifest.published_at,
-                });
+                    return Ok(UpdateInfo {
+                        available: is_newer,
+                        current_version: CURRENT_VERSION.to_string(),
+                        latest_version: manifest.version,
+                        release_notes: manifest.release_notes.unwrap_or_else(|| "Performance improvements and bug fixes.".to_string()),
+                        download_url: Some(resolved_url),
+                        published_at: manifest.published_at,
+                    });
+                }
             }
         }
     }
