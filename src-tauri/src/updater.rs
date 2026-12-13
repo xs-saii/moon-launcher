@@ -12,7 +12,7 @@ const UPDATE_AUTH_TOKEN: &str = match option_env!("MOON_UPDATE_TOKEN") {
     Some(v) => v,
     None => "",
 };
-const GITHUB_REPO: &str = "fluxlauncher/flux-launcher";
+const GITHUB_REPO: &str = "xs-saii/moon-launcher";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UpdateInfo {
@@ -137,13 +137,18 @@ pub async fn check_for_launcher_updates() -> Result<UpdateInfo, String> {
                 let latest_ver = release.tag_name.trim_start_matches('v').to_string();
                 let is_newer = is_newer_version(&latest_ver, CURRENT_VERSION);
 
-                // Find NSIS setup .exe in release assets
-                let nsis_asset = release.assets.iter().find(|a| {
-                    let n = a.name.to_lowercase();
-                    n.ends_with(".exe") && (n.contains("setup") || n.contains("installer") || n.contains("flux"))
-                });
+                // Find platform-appropriate asset in release assets
+                let matched_asset = if cfg!(target_os = "linux") {
+                    release.assets.iter().find(|a| a.name.to_lowercase().ends_with(".appimage"))
+                        .or_else(|| release.assets.iter().find(|a| a.name.to_lowercase().ends_with(".deb")))
+                } else {
+                    release.assets.iter().find(|a| {
+                        let n = a.name.to_lowercase();
+                        n.ends_with(".exe") && (n.contains("setup") || n.contains("installer") || n.contains("moon") || n.contains("flux"))
+                    })
+                };
 
-                let download_url = nsis_asset.map(|a| a.browser_download_url.clone());
+                let download_url = matched_asset.map(|a| a.browser_download_url.clone());
 
                 return Ok(UpdateInfo {
                     available: is_newer && download_url.is_some(),
@@ -176,11 +181,18 @@ pub async fn download_and_install_nsis_update(
     _silent: bool,
 ) -> Result<(), String> {
     let temp_dir = std::env::temp_dir();
-    let is_zip = download_url.to_lowercase().ends_with(".zip");
-    let is_installer = download_url.to_lowercase().contains("setup") || download_url.to_lowercase().contains("installer");
+    let lower_url = download_url.to_lowercase();
+    let is_zip = lower_url.ends_with(".zip");
+    let is_appimage = lower_url.ends_with(".appimage");
+    let is_deb = lower_url.ends_with(".deb");
+    let is_installer = lower_url.contains("setup") || lower_url.contains("installer");
 
     let download_target: PathBuf = if is_zip {
         temp_dir.join("moon-launcher-update.zip")
+    } else if is_appimage {
+        temp_dir.join("moon-launcher-new.AppImage")
+    } else if is_deb {
+        temp_dir.join("moon-launcher-update.deb")
     } else if is_installer {
         temp_dir.join("MoonLauncher-Update-Setup.exe")
     } else {
@@ -220,6 +232,10 @@ pub async fn download_and_install_nsis_update(
 
     let file_display_name = if is_zip {
         "moon-launcher.zip"
+    } else if is_appimage {
+        "Moon-Launcher.AppImage"
+    } else if is_deb {
+        "Moon-Launcher.deb"
     } else if is_installer {
         "Moon-Launcher-Setup.exe"
     } else {
@@ -413,6 +429,39 @@ pub async fn download_and_install_nsis_update(
 
     #[cfg(not(target_os = "windows"))]
     {
-        Ok(())
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&final_exe_path, std::fs::Permissions::from_mode(0o755));
+
+        if final_exe_path.to_string_lossy().to_lowercase().ends_with(".deb") {
+            let deb_str = final_exe_path.to_string_lossy().to_string();
+            let _ = Command::new("sh")
+                .args(["-c", "if command -v pkexec >/dev/null 2>&1; then pkexec dpkg -i \"$1\"; else xdg-open \"$1\"; fi", "_", &deb_str])
+                .spawn();
+            return Ok(());
+        }
+
+        let target_appimage = std::env::var("APPIMAGE")
+            .ok()
+            .filter(|s| !s.is_empty())
+            .map(PathBuf::from)
+            .or_else(|| std::env::current_exe().ok())
+            .unwrap_or_else(|| PathBuf::from("moon-launcher.AppImage"));
+
+        let src_str = final_exe_path.to_string_lossy().to_string();
+        let dst_str = target_appimage.to_string_lossy().to_string();
+
+        let _ = Command::new("sh")
+            .args([
+                "-c",
+                "sleep 0.4; mv -f \"$1\" \"$2\" && chmod +x \"$2\" && nohup \"$2\" >/dev/null 2>&1 &",
+                "_",
+                &src_str,
+                &dst_str,
+            ])
+            .spawn()
+            .map_err(|e| format!("Failed to spawn Linux update handler: {}", e))?;
+
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        std::process::exit(0);
     }
 }

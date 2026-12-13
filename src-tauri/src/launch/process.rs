@@ -307,6 +307,13 @@ impl ProcessManager {
                     return false;
                 }
             }
+            #[cfg(target_os = "linux")]
+            {
+                if !std::path::Path::new(&format!("/proc/{}", pid)).exists() {
+                    procs.remove(instance_id);
+                    return false;
+                }
+            }
             true
         } else {
             false

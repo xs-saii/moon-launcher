@@ -57,6 +57,31 @@ impl JavaDetector {
             }
         }
 
+        // 4. Scan Linux common Java installation directories
+        #[cfg(target_os = "linux")]
+        {
+            let mut search_roots = vec![
+                PathBuf::from("/usr/lib/jvm"),
+                PathBuf::from("/usr/lib64/jvm"),
+            ];
+            if let Some(home) = dirs::home_dir() {
+                search_roots.push(home.join(".jdks"));
+                search_roots.push(home.join(".sdkman").join("candidates").join("java"));
+            }
+            for root in &search_roots {
+                if root.exists() {
+                    if let Ok(entries) = fs::read_dir(root) {
+                        for entry in entries.flatten() {
+                            let path = entry.path();
+                            if path.is_dir() {
+                                Self::check_and_add_jre(&path, false, &mut runtimes);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Deduplicate runtimes by binary path
         runtimes.sort_by(|a, b| b.major_version.cmp(&a.major_version));
         runtimes.dedup_by(|a, b| a.path == b.path);
