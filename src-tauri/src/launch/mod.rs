@@ -733,6 +733,12 @@ pub async fn launch_instance(app: AppHandle, instance_id: String) -> Result<u32,
         let token = generate_launch_token(&instance_config.version);
         extra_env.push(("MOON_LAUNCH_TOKEN".to_string(), token));
         extra_env.push(("MOON_LAUNCH_MC".to_string(), instance_config.version.clone()));
+        if let Some(relay_url) = option_env!("MOON_UPDATE_URL").filter(|s| !s.is_empty()) {
+            extra_env.push(("MOON_RELAY_URL".to_string(), relay_url.to_string()));
+        }
+        if let Some(relay_token) = option_env!("MOON_UPDATE_TOKEN").filter(|s| !s.is_empty()) {
+            extra_env.push(("MOON_RELAY_TOKEN".to_string(), relay_token.to_string()));
+        }
     }
     let pid = ProcessManager::spawn_game(
         app.clone(),
