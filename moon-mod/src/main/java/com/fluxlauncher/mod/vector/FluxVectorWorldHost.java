@@ -181,8 +181,8 @@ public final class FluxVectorWorldHost {
             // Full-screen dim backdrop
             fillRect(0, 0, fbW, fbH, 0f, new float[]{0.008f, 0.010f, 0.015f, 0.68f * eased});
 
-            float mw = Math.min(fbW - 44f, 700f * uiScale);
-            float mh = Math.min(fbH - 44f, 500f * uiScale);
+            float mw = Math.min(fbW - 44f, (activeTab == 1 ? 560f : 700f) * uiScale);
+            float mh = Math.min(fbH - 44f, (activeTab == 1 ? 286f : 500f) * uiScale);
             float x = (fbW - mw) * 0.5f;
             float y = (fbH - mh) * 0.5f;
 
@@ -500,13 +500,13 @@ public final class FluxVectorWorldHost {
     }
 
     private static void renderJoinTab(float x, float y, float w, float h, float mx, float my, float uiScale) {
-        text("ENTER SESSION ID OR DIRECT ADDRESS", x, y, 2, COLOR_TEXT_MUTED);
+        text("Session ID or Direct Address", x, y, 4, COLOR_TEXT_SECONDARY);
 
         float inputY = y + 22f * uiScale;
-        float inputH = 42f * uiScale;
-        float pasteW = 64f * uiScale;
-        float pasteH = 26f * uiScale;
-        float pasteX = x + w - pasteW - 8f * uiScale;
+        float inputH = 50f * uiScale;
+        float pasteW = 72f * uiScale;
+        float pasteH = 30f * uiScale;
+        float pasteX = x + w - pasteW - 10f * uiScale;
         float pasteY = inputY + (inputH - pasteH) * 0.5f;
         boolean inputHov = mx >= x && mx <= x + w && my >= inputY && my <= inputY + inputH;
         boolean pasteHov = mx >= pasteX && mx <= pasteX + pasteW && my >= pasteY && my <= pasteY + pasteH;
@@ -521,42 +521,43 @@ public final class FluxVectorWorldHost {
         }
 
         fillRect(x, inputY, w, inputH, 10f * uiScale, new float[]{0.03f, 0.033f, 0.042f, 0.96f});
-        strokeRect(x, inputY, w, inputH, 10f * uiScale, joinFocused ? 1.5f : 1.15f,
-                withAlpha(WHITE, joinFocused ? 0.55f : (inputHov ? 0.30f : 0.18f)));
+        strokeRect(x, inputY, w, inputH, 10f * uiScale, joinFocused ? 1.6f : 1.15f,
+                withAlpha(WHITE, joinFocused ? 0.62f : (inputHov ? 0.32f : 0.18f)));
 
         boolean showCaret = joinFocused && ((System.currentTimeMillis() / 500L) % 2L == 0L);
-        float textX = x + 14f * uiScale;
-        float textMaxW = w - pasteW - 34f * uiScale;
+        float textX = x + 16f * uiScale;
+        float textMaxW = w - pasteW - 38f * uiScale;
         boolean empty = joinBuffer.isEmpty();
-        String shown = empty ? "MOON-XXXXXX  or  abc.e4mc.link" : joinBuffer;
+        String shown = empty ? "MOON-XXXXXX or ip:port" : joinBuffer;
         float[] col = empty ? COLOR_TEXT_MUTED : WHITE;
-        float[] sz = textSize(shown, 4);
+        float[] sz = textSize(shown, 5);
         float ty = inputY + (inputH - sz[1]) * 0.5f;
 
         pushClip(textX, inputY + 2f, textMaxW, inputH - 4f);
-        text(shown, textX, ty, 4, col);
+        text(shown, textX, ty, 5, col);
         if (showCaret) {
-            float cx = empty ? textX : (textX + textSize(joinBuffer, 4)[0] + 1.5f);
-            float cy = inputY + 11f * uiScale;
-            fillRect(cx, cy, 1.8f, inputH - 22f * uiScale, 0.9f, WHITE);
+            float cx = empty ? textX : (textX + textSize(joinBuffer, 5)[0] + 1.5f);
+            float cy = inputY + 12f * uiScale;
+            fillRect(cx, cy, 2.0f, inputH - 24f * uiScale, 1.0f, WHITE);
         }
         popClip();
 
         // Inline Paste button
         fillRect(pasteX, pasteY, pasteW, pasteH, 7f * uiScale, new float[]{1f, 1f, 1f, pasteHov ? 0.16f : 0.08f});
         strokeRect(pasteX, pasteY, pasteW, pasteH, 7f * uiScale, 1f, withAlpha(WHITE, pasteHov ? 0.32f : 0.14f));
-        textBox("Paste", pasteX, pasteY, pasteW, pasteH, 3, pasteHov ? WHITE : COLOR_TEXT_SECONDARY, true, true);
+        textBox("Paste", pasteX, pasteY, pasteW, pasteH, 4, pasteHov ? WHITE : COLOR_TEXT_SECONDARY, true, true);
 
-        float btnY = inputY + inputH + 16f * uiScale;
+        float btnY = inputY + inputH + 14f * uiScale;
+        float btnH = 48f * uiScale;
         MoonWorldHostManager.JoinState jst = MoonWorldHostManager.getJoinState();
         boolean waiting = jst == MoonWorldHostManager.JoinState.SENDING || jst == MoonWorldHostManager.JoinState.WAITING;
 
         if (!waiting) {
-            if (actionBtn(x, btnY, w, 44f * uiScale, "Send Join Request", true, mx, my, uiScale)) {
+            if (actionBtn(x, btnY, w, btnH, "Join World", true, mx, my, uiScale)) {
                 MoonWorldHostManager.sendJoinRequest(joinBuffer.trim());
             }
         } else {
-            if (actionBtn(x, btnY, w, 44f * uiScale, "Cancel Request", false, mx, my, uiScale)) {
+            if (actionBtn(x, btnY, w, btnH, "Cancel Request", false, mx, my, uiScale)) {
                 MoonWorldHostManager.cancelJoin();
             }
         }
@@ -568,11 +569,8 @@ public final class FluxVectorWorldHost {
                 case REJECTED, ERROR -> new float[]{0.96f, 0.44f, 0.46f, 1f};
                 default -> COLOR_TEXT_SECONDARY;
             };
-            text(msg, x, btnY + 58f * uiScale, 4, msgCol);
+            text(msg, x, btnY + btnH + 10f * uiScale, 4, msgCol);
         }
-
-        text("One-time Session IDs reset automatically after the host accepts you.", x, y + h - 36f * uiScale, 3, COLOR_TEXT_MUTED);
-        text("Direct .e4mc.link or ip:port addresses also connect immediately.", x, y + h - 18f * uiScale, 3, COLOR_TEXT_MUTED);
     }
 
     private static boolean actionBtn(float x, float y, float w, float h, String label, boolean primary,

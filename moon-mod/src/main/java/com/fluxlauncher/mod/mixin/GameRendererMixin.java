@@ -13,7 +13,7 @@ public class GameRendererMixin {
 
     @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
     private void onGetFov(Camera camera, float tickDelta, boolean changingFov, CallbackInfoReturnable<Float> cir) {
-        if (ZoomManager.isZooming()) {
+        if (changingFov && ZoomManager.isZooming()) {
             cir.setReturnValue(cir.getReturnValueF() * ZoomManager.getFovMultiplier());
         }
     }

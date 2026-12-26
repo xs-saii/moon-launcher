@@ -240,14 +240,21 @@ public final class FluxVectorNotch {
         }
     }
 
+    private static long lastMusicPlayingMs = 0L;
+
     public static void render(MinecraftClient mc, float guiScale, int fbW, float dt) {
         FluxConfig cfg = FluxConfigManager.get();
         if (!cfg.masterEnabled || cfg.notch == null || !cfg.notch.enabled || mc == null || mc.getWindow() == null) return;
+        if (!manualExpanded && mc.options != null && mc.options.playerListKey != null && mc.options.playerListKey.isPressed()) return;
 
         long now = System.currentTimeMillis();
         FluxMusicTrack track = FluxMusicManager.getCurrentTrack();
         boolean musicPlaying = cfg.notch.showMusic && FluxMusicManager.isPlaying() && !FluxMusicManager.isPaused();
-        boolean musicActive = cfg.notch.showMusic && (track != null || FluxMusicManager.isPlaying() || FluxMusicManager.isPaused() || FluxMusicManager.isLoading());
+        if (musicPlaying || FluxMusicManager.isLoading()) {
+            lastMusicPlayingMs = now;
+        }
+        boolean musicRecentlyActive = (now - lastMusicPlayingMs) < 8_000L;
+        boolean musicActive = cfg.notch.showMusic && (musicPlaying || FluxMusicManager.isLoading() || (track != null && musicRecentlyActive));
         boolean activeTimer = cfg.notch.showTimer && timerRunning;
         FluxToastManager.ToastItem toast = FluxToastManager.getCurrentToast();
         boolean hasAlert = (alertTitle != null && now < alertUntilMs);

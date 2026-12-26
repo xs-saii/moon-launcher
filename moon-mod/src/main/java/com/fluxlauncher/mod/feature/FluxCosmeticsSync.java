@@ -105,12 +105,19 @@ public final class FluxCosmeticsSync {
     private static volatile String lastRemoteSig = "";
     private static volatile long lastRemotePostMs = 0L;
 
-    private static final String DEFAULT_RELAY_URL = System.getenv("MOON_RELAY_URL") != null && !System.getenv("MOON_RELAY_URL").isBlank()
-            ? System.getenv("MOON_RELAY_URL")
-            : "https://gwkxxfovoudlfryovxxt.supabase.co/functions/v1/moon-api";
+    private static final String SUPABASE_API_URL = "https://gwkxxfovoudlfryovxxt.supabase.co/functions/v1/moon-api";
+    private static final String DEFAULT_RELAY_URL = resolveRelayUrl();
     private static final String RELAY_TOKEN = System.getenv("MOON_RELAY_TOKEN") != null && !System.getenv("MOON_RELAY_TOKEN").isBlank()
             ? System.getenv("MOON_RELAY_TOKEN")
             : "flux_sec_8f93a102c7e849204";
+
+    private static String resolveRelayUrl() {
+        String env = System.getenv("MOON_RELAY_URL");
+        if (env != null && env.contains("supabase.co")) {
+            return env.trim();
+        }
+        return SUPABASE_API_URL;
+    }
 
     private static final Path LOCAL_SYNC_FILE = Paths.get(System.getProperty("user.home"), ".moonlauncher", "cosmetics_peers.json");
     private static volatile long lastLocalReadMs = 0L;
@@ -223,8 +230,14 @@ public final class FluxCosmeticsSync {
             }
         });
 
-        // 2. Also publish to authenticated Flux Cloudflare Presence & Cosmetics Relay (only when changed or >= 4m elapsed)
-        String remoteSig = (uuid != null ? uuid.toString() : "") + "|" + (username != null ? username : "") + "|" + cape + "|" + slim;
+        // 2. Also publish to Supabase moon-api (only when changed or >= 4m elapsed)
+        long skinMod = 0L;
+        if (!finalSkinPath.isEmpty()) {
+            File sf = new File(finalSkinPath);
+            if (sf.exists() && sf.isFile()) skinMod = sf.lastModified();
+        }
+        String remoteSig = (uuid != null ? uuid.toString() : "") + "|" + (username != null ? username : "")
+                + "|" + cape + "|" + slim + "|" + finalSkinPath + "|" + skinMod;
         long nowMs = System.currentTimeMillis();
         if (remoteSig.equals(lastRemoteSig) && nowMs - lastRemotePostMs < 240_000L) {
             return;
@@ -232,7 +245,8 @@ public final class FluxCosmeticsSync {
         lastRemoteSig = remoteSig;
         lastRemotePostMs = nowMs;
 
-        String configuredUrl = (cfg.cosmeticsApiUrl != null && !cfg.cosmeticsApiUrl.isBlank()) ? cfg.cosmeticsApiUrl : DEFAULT_RELAY_URL;
+        String configuredUrl = (cfg.cosmeticsApiUrl != null && cfg.cosmeticsApiUrl.contains("supabase.co"))
+                ? cfg.cosmeticsApiUrl : DEFAULT_RELAY_URL;
         String baseUrl = trimSlash(configuredUrl);
         if (baseUrl.isBlank()) return;
         JsonObject payload = new JsonObject();
@@ -240,12 +254,21 @@ public final class FluxCosmeticsSync {
         if (username != null) payload.addProperty("username", username);
         payload.addProperty("cape", cape);
         payload.addProperty("slim", slim);
+        if (!finalSkinPath.isEmpty()) {
+            try {
+                File sf = new File(finalSkinPath);
+                if (sf.exists() && sf.isFile() && sf.length() > 0 && sf.length() <= 130_000L) {
+                    byte[] bytes = Files.readAllBytes(sf.toPath());
+                    payload.addProperty("skinBase64", java.util.Base64.getEncoder().encodeToString(bytes));
+                }
+            } catch (Throwable ignored) {}
+        }
 
         EXEC.submit(() -> {
             try {
                 HttpRequest req = HttpRequest.newBuilder()
                         .uri(URI.create(baseUrl + "/api/cosmetics"))
-                        .timeout(Duration.ofSeconds(5))
+                        .timeout(Duration.ofSeconds(6))
                         .header("Content-Type", "application/json")
                         .header("X-Flux-Token", RELAY_TOKEN)
                         .POST(HttpRequest.BodyPublishers.ofString(GSON.toJson(payload)))
@@ -368,7 +391,8 @@ public final class FluxCosmeticsSync {
         }
         if (!IN_FLIGHT.add(uuid)) return existing;
 
-        String configuredUrl = (cfg.cosmeticsApiUrl != null && !cfg.cosmeticsApiUrl.isBlank()) ? cfg.cosmeticsApiUrl : DEFAULT_RELAY_URL;
+        String configuredUrl = (cfg.cosmeticsApiUrl != null && cfg.cosmeticsApiUrl.contains("supabase.co"))
+                ? cfg.cosmeticsApiUrl : DEFAULT_RELAY_URL;
         String baseUrl = trimSlash(configuredUrl);
         if (baseUrl.isBlank()) {
             IN_FLIGHT.remove(uuid);
@@ -380,7 +404,7 @@ public final class FluxCosmeticsSync {
             try {
                 HttpRequest req = HttpRequest.newBuilder()
                         .uri(URI.create(lookupUrl))
-                        .timeout(Duration.ofSeconds(4))
+                        .timeout(Duration.ofSeconds(5))
                         .header("X-Flux-Token", RELAY_TOKEN)
                         .GET()
                         .build();
@@ -393,7 +417,13 @@ public final class FluxCosmeticsSync {
                         rc.isMoonUser = true;
                         if (obj.has("cape")) rc.capeIndex = obj.get("cape").getAsInt();
                         boolean slim = obj.has("slim") && obj.get("slim").getAsBoolean();
-                        if (obj.has("skinUrl") && !obj.get("skinUrl").getAsString().isBlank()) {
+                        rc.slim = slim;
+                        if (obj.has("skinBase64") && !obj.get("skinBase64").isJsonNull()) {
+                            String b64 = obj.get("skinBase64").getAsString();
+                            if (!b64.isBlank()) {
+                                registerRemoteSkinBytes(java.util.Base64.getDecoder().decode(b64), "peer_skin_" + uuid, slim, rc);
+                            }
+                        } else if (obj.has("skinUrl") && !obj.get("skinUrl").getAsString().isBlank()) {
                             downloadTexture(obj.get("skinUrl").getAsString(), "peer_skin_" + uuid, id ->
                                     rc.skinTextures = new SkinTextures(new AssetInfo.SkinAssetInfo(id, null), null, null,
                                             slim ? PlayerSkinType.SLIM : PlayerSkinType.WIDE, true));
@@ -419,6 +449,34 @@ public final class FluxCosmeticsSync {
             }
         });
         return existing;
+    }
+
+    private static void registerRemoteSkinBytes(byte[] bytes, String key, boolean slim, RemoteCosmetic rc) {
+        if (bytes == null || bytes.length == 0 || bytes.length > 2 * 1024 * 1024) return;
+        try {
+            NativeImage raw = NativeImage.read(new ByteArrayInputStream(bytes));
+            NativeImage normalized = FluxSkinManager.normalizeSkinTo64x64(raw);
+            if (normalized != raw) raw.close();
+            MinecraftClient mc = MinecraftClient.getInstance();
+            if (mc != null) {
+                String safeKey = key.replaceAll("[^a-z0-9_]", "_");
+                mc.execute(() -> {
+                    try {
+                        NativeImageBackedTexture tex = new NativeImageBackedTexture(() -> safeKey, normalized);
+                        tex.upload();
+                        Identifier id = Identifier.of("fluxmod", "textures/sync/" + safeKey + ".png");
+                        mc.getTextureManager().registerTexture(id, tex);
+                        rc.skinTextures = new SkinTextures(
+                                new AssetInfo.SkinAssetInfo(id, null),
+                                null,
+                                null,
+                                slim ? PlayerSkinType.SLIM : PlayerSkinType.WIDE,
+                                true
+                        );
+                    } catch (Throwable ignored) {}
+                });
+            }
+        } catch (Throwable ignored) {}
     }
 
     private static void downloadTexture(String url, String key, java.util.function.Consumer<Identifier> onReady) {

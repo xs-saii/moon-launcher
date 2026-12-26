@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::process::Command;
 use tauri::{AppHandle, Emitter};
 
-const APP_VERSION: &str = "3.2.0";
+const APP_VERSION: &str = "3.2.1";
 const PAYLOAD_MAGIC: &[u8; 8] = b"MOONPKG1";
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 

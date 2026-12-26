@@ -411,7 +411,7 @@ public final class FluxVectorHudEditor {
                 textBox("Session Stats", statsX * guiScale, statsY * guiScale, statsW * guiScale, statsH * guiScale, 4, COLOR_TEXT_PRIMARY, true, true);
             }
 
-            if (cfg.music.enabled && cfg.music.showNotch) {
+            if (cfg.music.enabled && cfg.music.showNotch && (cfg.notch == null || !cfg.notch.enabled)) {
                 float hov = updateModHover(12, mouseGuiX, mouseGuiY, musicX, musicY, musicW, musicH, dt);
                 float mxPx = musicX * guiScale, myPx = musicY * guiScale, mwPx = musicW * guiScale, mhPx = musicH * guiScale;
                 FluxVectorMusicNotch.renderPreview(mxPx, myPx, mwPx, mhPx, guiScale, resizingMusicNotch ? 1f : hov, musicScale);

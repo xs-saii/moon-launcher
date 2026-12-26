@@ -222,8 +222,13 @@ public final class MoonWorldHostManager {
         pendingRequests.clear();
         notifiedRequestIds.clear();
 
-        int port = server.isRemote() ? server.getServerPort() : NetworkUtils.findLocalPort();
-        if (!server.isRemote()) {
+        try {
+            // Allow offline/cracked friends to reach the login handler; our mixin gates on acceptedUsernames
+            server.setOnlineMode(false);
+        } catch (Throwable ignored) {}
+
+        int port = server.isRemote() ? server.getServerPort() : (server.getServerPort() > 0 ? server.getServerPort() : NetworkUtils.findLocalPort());
+        if (!server.isRemote() && server.getServerPort() <= 0) {
             boolean ok = server.openToLan(defaultGameMode, allowCheats, port);
             if (!ok) {
                 hostState = HostState.ERROR;
@@ -232,10 +237,6 @@ public final class MoonWorldHostManager {
             }
         }
         lanPort = port;
-        try {
-            // Allow offline/cracked friends to reach the login handler; our mixin gates on acceptedUsernames
-            server.setOnlineMode(false);
-        } catch (Throwable ignored) {}
 
         stopTunnelOnly();
         tunnel = new QuiclimeTunnel(

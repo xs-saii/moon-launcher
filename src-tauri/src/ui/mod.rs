@@ -3503,7 +3503,7 @@ pub mod views_home {
             ui.vertical(|ui| {
                 ui.horizontal(|ui| {
                     ui.label(
-                        RichText::new("CLIENT STATUS  \u{00B7}  V3.2.0")
+                        RichText::new("CLIENT STATUS  \u{00B7}  V3.2.1")
                             .font(FontId::new(10.5, egui::FontFamily::Name("SemiBold".into())))
                             .color(TEXT_MUTED),
                     );
@@ -6811,7 +6811,16 @@ pub mod views_tools {
                 ui.add_space(12.0);
                 if let Some(up) = &state.update_progress {
                     moon_progress_bar(ui, (up.percent / 100.0) as f32, 8.0, ACCENT_GREEN);
-                    ui.add_space(8.0);
+                    ui.add_space(4.0);
+                    let dl_mb = up.downloaded_bytes as f64 / (1024.0 * 1024.0);
+                    let total_mb = up.total_bytes as f64 / (1024.0 * 1024.0);
+                    let label = if up.total_bytes > 0 {
+                        format!("{:.1} MB / {:.1} MB ({:.0}%)", dl_mb, total_mb, up.percent.clamp(0.0, 100.0))
+                    } else {
+                        format!("{:.1} MB downloaded", dl_mb)
+                    };
+                    ui.label(RichText::new(label).size(12.0).color(TEXT_SECONDARY));
+                    ui.add_space(6.0);
                 }
                 ui.horizontal(|ui| {
                     if !state.updating_now {

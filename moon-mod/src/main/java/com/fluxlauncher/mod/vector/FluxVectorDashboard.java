@@ -1783,7 +1783,7 @@ public final class FluxVectorDashboard {
     private static float drawModalScale(String label, float val, Consumer<Float> setter,
                                         float x, float y, float w, float h, float gap) {
         int pct = Math.max(60, Math.min(180, Math.round(val * 100f)));
-        return drawModalIntRange(label + " (%)", pct, 60, 180, p -> {
+        return drawModalIntRange(label, pct, 60, 180, "%", p -> {
             float snapped = Math.round((p / 100f) * 10f) / 10f;
             setter.accept(Math.max(0.6f, Math.min(1.8f, snapped)));
         }, x, y, w, h, gap);
@@ -1813,14 +1813,26 @@ public final class FluxVectorDashboard {
 
     private static float drawModalIntRange(String label, int val, int min, int max, Consumer<Integer> setter,
                                            float x, float y, float w, float h, float gap) {
+        return drawModalIntRange(label, val, min, max, "", setter, x, y, w, h, gap);
+    }
+
+    private static float drawModalIntRange(String label, int val, int min, int max, String suffix, Consumer<Integer> setter,
+                                           float x, float y, float w, float h, float gap) {
         fillRect(x, y, w, h, 6f, COLOR_INPUT);
         strokeRect(x, y, w, h, 6f, 1.0f, withAlpha(WHITE, BORDER_DEFAULT_ALPHA));
-        text(label + ": " + val, x + 12f, y + (h - 14f) / 2f, 4, COLOR_TEXT_PRIMARY);
 
         float btnSz = 22f;
-        float minusX = x + w - btnSz * 2f - 18f;
+        float valW = suffix.isEmpty() ? 38f : 48f;
+        float ctrlGap = 6f;
         float plusX = x + w - btnSz - 12f;
+        float valX = plusX - valW - ctrlGap;
+        float minusX = valX - btnSz - ctrlGap;
         float by = y + (h - btnSz) / 2f;
+
+        float maxLabelW = Math.max(60f, minusX - (x + 12f) - 8f);
+        pushClip(x + 12f, y, maxLabelW, h);
+        text(label, x + 12f, y + (h - 14f) / 2f, 4, COLOR_TEXT_PRIMARY);
+        popClip();
 
         control(minusX, by, btnSz, btnSz, 5f, hit(minusX, by, btnSz, btnSz), false);
         textBox("-", minusX, by, btnSz, btnSz, 5, WHITE, true, true);
@@ -1828,6 +1840,8 @@ public final class FluxVectorDashboard {
             setter.accept(Math.max(min, val - 1));
             FluxVectorInput.playClick();
         }
+
+        textBox(val + suffix, valX, by, valW, btnSz, 4, WHITE, true, true);
 
         control(plusX, by, btnSz, btnSz, 5f, hit(plusX, by, btnSz, btnSz), false);
         textBox("+", plusX, by, btnSz, btnSz, 5, WHITE, true, true);

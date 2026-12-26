@@ -75,16 +75,39 @@ public class FluxSkinManager {
     public static synchronized void loadSkin() {
         attemptedLoad = true;
         FluxConfig cfg = FluxConfigManager.get();
-        if (cfg.customSkinPath != null && !cfg.customSkinPath.isEmpty()) {
-            File f = new File(cfg.customSkinPath);
-            if (f.exists() && f.isFile() && loadSkinFromFile(f, false)) {
+
+        // Always prefer instance flux_skin.png copied by launcher if it exists and is newer (or no custom skin set)
+        File def = new File("flux_skin.png");
+        File cfgFile = (cfg.customSkinPath != null && !cfg.customSkinPath.isEmpty()) ? new File(cfg.customSkinPath) : null;
+        boolean cfgExists = cfgFile != null && cfgFile.exists() && cfgFile.isFile();
+        boolean defExists = def.exists() && def.isFile();
+
+        if (defExists && (!cfgExists || def.lastModified() >= cfgFile.lastModified())) {
+            if (loadSkinFromFile(def, false)) {
                 return;
             }
         }
-        File def = new File("flux_skin.png");
-        if (def.exists() && def.isFile()) {
-            loadSkinFromFile(def, false);
+        if (cfgExists && loadSkinFromFile(cfgFile, false)) {
+            return;
         }
+
+        // Fallback: check ~/.fluxlauncher/skins/<username>.png and ~/.moonlauncher/skins/<username>.png
+        try {
+            MinecraftClient mc = MinecraftClient.getInstance();
+            if (mc != null && mc.getSession() != null && mc.getSession().getUsername() != null) {
+                String uname = mc.getSession().getUsername().trim().toLowerCase().replaceAll("[^a-z0-9_]", "_");
+                String home = System.getProperty("user.home");
+                File[] candidates = {
+                        new File(home + File.separator + ".fluxlauncher" + File.separator + "skins" + File.separator + uname + ".png"),
+                        new File(home + File.separator + ".moonlauncher" + File.separator + "skins" + File.separator + uname + ".png")
+                };
+                for (File c : candidates) {
+                    if (c.exists() && c.isFile() && loadSkinFromFile(c, false)) {
+                        return;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
     }
 
     public static synchronized boolean loadSkinFromFile(File skinFile) {

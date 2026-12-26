@@ -56,18 +56,26 @@ public final class FluxVectorMusicNotch {
         return 40f * nScale;
     }
 
+    private static long lastMusicActiveMs = 0L;
+
     public static void render(float dt, int fbW, int fbH, boolean interactiveCursor) {
         FluxConfig cfg = FluxConfigManager.get();
         if (!cfg.masterEnabled || (cfg.notch != null && cfg.notch.enabled) || !cfg.music.enabled || !cfg.music.showNotch) return;
 
+        long nowMs = System.currentTimeMillis();
         FluxMusicTrack track = FluxMusicManager.getCurrentTrack();
+        boolean activelyPlaying = (FluxMusicManager.isPlaying() && !FluxMusicManager.isPaused()) || FluxMusicManager.isLoading();
+        if (activelyPlaying || animHover > 0.2f || dragging) {
+            lastMusicActiveMs = nowMs;
+        }
         boolean inMusicTab = FluxVectorOverlay.visible && FluxVectorDashboard.isMusicTabActive();
-        boolean shouldShow = track != null || FluxMusicManager.isPlaying() || FluxMusicManager.isLoading() || inMusicTab;
+        boolean shouldShow = activelyPlaying || inMusicTab || (track != null && (nowMs - lastMusicActiveMs) < 8_000L);
         animShow = smooth(animShow, shouldShow ? 1f : 0f, dt, 11f);
         if (animShow < 0.02f) return;
 
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc == null || mc.getWindow() == null) return;
+        if (mc.options != null && mc.options.playerListKey != null && mc.options.playerListKey.isPressed()) return;
         Window w = mc.getWindow();
         float guiScale = Math.max(1f, (float) w.getScaleFactor());
         float guiW = fbW / guiScale;
