@@ -72,6 +72,11 @@ public class ScreenshotRecorderMixin {
     )
     private static Consumer<Text> flux$wrap3ArgReceiver(Consumer<Text> originalReceiver) {
         return originalMessage -> {
+            com.fluxlauncher.mod.config.FluxConfig cfg = com.fluxlauncher.mod.config.FluxConfigManager.get();
+            if (cfg.notch != null && cfg.notch.enabled && cfg.notch.showScreenshotAlerts) {
+                com.fluxlauncher.mod.vector.FluxVectorNotch.pushAlert(
+                        "Screenshot Saved", "", new float[]{0.35f, 0.90f, 0.62f, 1.0f}, 2400L);
+            }
             Text customMessage = ScreenshotManager.formatScreenshotMessage(originalMessage);
             originalReceiver.accept(customMessage != null ? customMessage : originalMessage);
         };
@@ -85,6 +90,11 @@ public class ScreenshotRecorderMixin {
     )
     private static Consumer<Text> flux$wrap5ArgReceiver(Consumer<Text> originalReceiver) {
         return originalMessage -> {
+            com.fluxlauncher.mod.config.FluxConfig cfg = com.fluxlauncher.mod.config.FluxConfigManager.get();
+            if (cfg.notch != null && cfg.notch.enabled && cfg.notch.showScreenshotAlerts) {
+                com.fluxlauncher.mod.vector.FluxVectorNotch.pushAlert(
+                        "Screenshot Saved", "", new float[]{0.35f, 0.90f, 0.62f, 1.0f}, 2400L);
+            }
             Text customMessage = ScreenshotManager.formatScreenshotMessage(originalMessage);
             originalReceiver.accept(customMessage != null ? customMessage : originalMessage);
         };

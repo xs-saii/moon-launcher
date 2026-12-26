@@ -25,7 +25,7 @@ pub struct MojangManifest {
     pub versions: Vec<VersionEntry>,
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub async fn fetch_version_manifest() -> Result<MojangManifest, String> {
     let cache_file = FluxPaths::cache().join("version_manifest_v2.json");
 

@@ -4,7 +4,7 @@ use std::io::Read;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
-use tauri::AppHandle;
+use crate::AppHandle;
 use zip::ZipArchive;
 
 use crate::downloader::engine::{DownloadEngine, DownloadTask};

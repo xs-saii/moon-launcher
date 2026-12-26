@@ -250,6 +250,7 @@ public abstract class CapeFeatureRendererMixin extends FeatureRenderer<PlayerEnt
                                       CallbackInfo ci) {
         if (!FluxConfigManager.get().masterEnabled || state == null || state.invisible) return;
         renderEquippedAccessory(matrices, queue, light, state);
+        com.fluxlauncher.mod.feature.ElytraEffectsManager.renderRibbon(matrices, queue, state);
 
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc != null && mc.player != null && state.id == mc.player.getId() && FluxConfigManager.get().selectedCape == 0) {

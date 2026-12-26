@@ -27,6 +27,10 @@ public class MouseMixin {
             ci.cancel();
             return;
         }
+        if (com.fluxlauncher.mod.vector.FluxVectorNotch.isExpanded()) {
+            ci.cancel();
+            return;
+        }
 
         if (!FluxConfigManager.get().masterEnabled) {
             return;
@@ -57,7 +61,8 @@ public class MouseMixin {
 
     @Inject(method = "onCursorPos", at = @At("HEAD"), cancellable = true)
     private void onCursorPos(long window, double x, double y, CallbackInfo ci) {
-        if (com.fluxlauncher.mod.vector.FluxVectorOverlay.onMouseMove()) {
+        if (com.fluxlauncher.mod.vector.FluxVectorOverlay.onMouseMove()
+                || com.fluxlauncher.mod.vector.FluxVectorNotch.isExpanded()) {
             ci.cancel();
         }
     }

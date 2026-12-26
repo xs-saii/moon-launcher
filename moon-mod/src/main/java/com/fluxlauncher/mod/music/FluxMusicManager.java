@@ -27,6 +27,11 @@ public final class FluxMusicManager {
         t.setDaemon(true);
         return t;
     });
+    private static final ExecutorService STOP_EXEC = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "FluxMusic-Stop");
+        t.setDaemon(true);
+        return t;
+    });
 
     private static final AtomicInteger PLAY_GEN = new AtomicInteger(0);
     private static volatile Process activeFfmpeg = null;
@@ -219,24 +224,28 @@ public final class FluxMusicManager {
     }
 
     private static void stopActiveProcess() {
-        Process p = activeFfmpeg;
+        final Process p = activeFfmpeg;
         activeFfmpeg = null;
-        if (p != null) {
-            try { p.destroyForcibly(); } catch (Throwable ignored) {}
-        }
-        SourceDataLine line = activeLine;
+        final SourceDataLine line = activeLine;
         activeLine = null;
-        if (line != null) {
-            try {
-                line.stop();
-                line.flush();
-                line.close();
-            } catch (Throwable ignored) {}
-        }
-        Thread t = activePlayerThread;
+        final Thread t = activePlayerThread;
         activePlayerThread = null;
         if (t != null && t != Thread.currentThread()) {
             t.interrupt();
+        }
+        if (p != null || line != null) {
+            STOP_EXEC.submit(() -> {
+                if (p != null) {
+                    try { p.destroyForcibly(); } catch (Throwable ignored) {}
+                }
+                if (line != null) {
+                    try {
+                        line.stop();
+                        line.flush();
+                        line.close();
+                    } catch (Throwable ignored) {}
+                }
+            });
         }
     }
 
@@ -447,7 +456,7 @@ public final class FluxMusicManager {
                 activeSampleRate = sampleRate;
                 DataLine.Info info = new DataLine.Info(SourceDataLine.class, pcmFmt);
                 SourceDataLine line = (SourceDataLine) AudioSystem.getLine(info);
-                line.open(pcmFmt, 16384);
+                line.open(pcmFmt, 65536);
                 line.start();
                 activeLine = line;
 
@@ -506,7 +515,7 @@ public final class FluxMusicManager {
         AudioFormat fmt = new AudioFormat(44100f, 16, 2, true, false);
         DataLine.Info info = new DataLine.Info(SourceDataLine.class, fmt);
         SourceDataLine line = (SourceDataLine) AudioSystem.getLine(info);
-        line.open(fmt, 16384);
+        line.open(fmt, 65536);
         line.start();
         activeLine = line;
 

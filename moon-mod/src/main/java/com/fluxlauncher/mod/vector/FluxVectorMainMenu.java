@@ -128,23 +128,31 @@ public final class FluxVectorMainMenu {
         float savedFontScale = hudFontScale;
         hudFontScale = uiScale;
         try {
+            boolean whOpen = FluxVectorWorldHost.isOpen();
+            float effMx = whOpen ? -9999f : mx;
+            float effMy = whOpen ? -9999f : my;
+
             // 2. Top-Left Player Chip (Avatar + Username + "Flux User" + Chevron)
-            renderUserChip(mc, mx, my, dt, uiScale);
+            renderUserChip(mc, effMx, effMy, dt, uiScale);
+            FluxVectorWorldHost.renderTriggerPill(24f * uiScale, 70f * uiScale, 32f * uiScale, effMx, effMy, dt, uiScale, false);
 
             // 3. Top-Right Utility Actions (Bell, Updates/Download, Settings Gear)
-            renderTopRightDock(mc, mx, my, dt, fbW, uiScale);
+            renderTopRightDock(mc, effMx, effMy, dt, fbW, uiScale);
 
             // 4. Center Branding: Flux Crescent Logo, "FLUX CLIENT", and "v2.0.0" Badge
             renderBranding(centerX, centerY, uiScale);
 
             // 5. Center Action Buttons
-            renderCenterButtons(mc, mx, my, dt, centerX, centerY, fbW, fbH, uiScale);
+            renderCenterButtons(mc, effMx, effMy, dt, centerX, centerY, fbW, fbH, uiScale);
 
             // 5b. Right-Side Interactive Player Preview + Cosmetics Button
-            renderRightPlayerShowcase(mx, my, dt, fbW, fbH, uiScale);
+            renderRightPlayerShowcase(effMx, effMy, dt, fbW, fbH, uiScale);
 
             // 6. Top-bar Smoked Glass Popover (if open)
-            renderActivePopover(mc, mx, my, fbW, uiScale);
+            renderActivePopover(mc, effMx, effMy, fbW, uiScale);
+
+            // 7. Built-in Local Multiplayer (World Host) Modal
+            FluxVectorWorldHost.renderModal(dt, fbW, fbH, mx, my, uiScale);
         } finally {
             hudFontScale = savedFontScale;
             animPivotX = -1f;
@@ -471,8 +479,8 @@ public final class FluxVectorMainMenu {
         float[] titleSz = textSize("MOON CLIENT", 8);
         text("MOON CLIENT", centerX - titleSz[0] / 2f, centerY - 102f * uiScale, 8, COLOR_TEXT_PRIMARY);
 
-        // Subtitle Version Badge: "v3.1.0"
-        String versionStr = "v3.1.0";
+        // Subtitle Version Badge: "v3.2.0"
+        String versionStr = "v3.2.0";
         float[] verSz = textSize(versionStr, 4);
         float pillW = verSz[0] + 18f * uiScale;
         float pillH = 20f * uiScale;
@@ -636,8 +644,8 @@ public final class FluxVectorMainMenu {
         drawTagIcon(blX + 6f * uiScale, blY + 5f * uiScale, 10f * uiScale, COLOR_TEXT_SECONDARY);
         text("Minecraft 1.21.11  |  Fabric", blX + 16f * uiScale, blY, 4, COLOR_TEXT_SECONDARY);
 
-        // Bottom-Right: Crescent Icon + "Moon Client v3.1.0"
-        String brText = "Moon Client  v3.1.0";
+        // Bottom-Right: Crescent Icon + "Moon Client v3.2.0"
+        String brText = "Moon Client  v3.2.0";
         float[] brSz = textSize(brText, 4);
         float brX = fbW - 24f * uiScale - brSz[0] - 18f * uiScale;
         float brY = fbH - 24f * uiScale;

@@ -6,7 +6,7 @@ pub use mod_porter::*;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::time::{SystemTime, UNIX_EPOCH};
-use tauri::AppHandle;
+use crate::AppHandle;
 
 use crate::paths::FluxPaths;
 
@@ -31,7 +31,7 @@ fn default_enable_flux_mod() -> Option<bool> {
     Some(true)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn list_instances() -> Result<Vec<InstanceConfig>, String> {
     let instances_dir = FluxPaths::instances();
     if !instances_dir.exists() {
@@ -101,7 +101,7 @@ pub fn list_instances() -> Result<Vec<InstanceConfig>, String> {
     Ok(instances)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub async fn create_instance(
     app: AppHandle,
     name: String,
@@ -216,12 +216,12 @@ pub async fn create_instance(
     Ok(config)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub async fn download_instance_files(app: AppHandle, id: String) -> Result<(), String> {
     crate::launch::ensure_instance_ready(&app, &id).await
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn update_instance_config(config: InstanceConfig) -> Result<(), String> {
     let instance_dir = FluxPaths::instances().join(&config.id);
     if !instance_dir.exists() {
@@ -234,7 +234,7 @@ pub fn update_instance_config(config: InstanceConfig) -> Result<(), String> {
     Ok(())
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn delete_instance(id: String) -> Result<(), String> {
     let instance_dir = FluxPaths::instances().join(&id);
     if instance_dir.exists() {
@@ -275,29 +275,29 @@ fn open_dir_in_os(dir: &std::path::Path) -> Result<(), String> {
     Ok(())
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn open_instance_folder(id: String) -> Result<(), String> {
     let instance_dir = FluxPaths::instances().join(&id);
     open_dir_in_os(&instance_dir)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn open_data_folder() -> Result<(), String> {
     open_dir_in_os(&FluxPaths::root())
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn open_crash_reports_folder(instance_id: String) -> Result<(), String> {
     let crash_dir = FluxPaths::instances().join(&instance_id).join("crash-reports");
     open_dir_in_os(&crash_dir)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn content_list_installed(instance_id: String) -> Result<Vec<InstalledItem>, String> {
     ContentManager::list_installed(&instance_id)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn content_toggle_item(
     instance_id: String,
     category: String,
@@ -307,7 +307,7 @@ pub fn content_toggle_item(
     ContentManager::toggle_item(&instance_id, &category, &filename, enabled)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn content_remove_item(
     instance_id: String,
     category: String,
@@ -316,7 +316,7 @@ pub fn content_remove_item(
     ContentManager::remove_item(&instance_id, &category, &filename)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub async fn content_install_item(
     app: AppHandle,
     instance_id: String,
@@ -339,7 +339,7 @@ pub async fn content_install_item(
     ).await
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn content_create_snapshot(instance_id: String) -> Result<String, String> {
     if crate::launch::is_instance_running(instance_id.clone()) {
         return Err("Cannot create or rollback snapshots while the game is running!".to_string());
@@ -347,12 +347,12 @@ pub fn content_create_snapshot(instance_id: String) -> Result<String, String> {
     ContentManager::create_snapshot(&instance_id)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn content_list_snapshots(instance_id: String) -> Result<Vec<String>, String> {
     ContentManager::list_snapshots(&instance_id)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn content_rollback_snapshot(instance_id: String, snapshot_name: String) -> Result<(), String> {
     if crate::launch::is_instance_running(instance_id.clone()) {
         return Err("Cannot rollback mods while the game is running!".to_string());

@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Moon Client Setup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --black: #000000;
+    --bg: #050506;
+    --sidebar: #0a0a0c;
+    --surface: #111114;
+    --surface-hover: #18181c;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-hi: rgba(255, 255, 255, 0.18);
+    --white: #ffffff;
+    --offwhite: #f4f4f5;
+    --silver: #a1a1aa;
+    --muted: #52525b;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--white);
+    font-family: "Plus Jakarta Sans", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+  }
+
+  .shell {
+    display: grid;
+    grid-template-columns: 222px 1fr;
+    width: 100%;
+    height: 100%;
+    position: relative;
+  }
+
+  /* Ambient pure-white moonlight drift behind main area */
+  .ambient {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .ambient::before {
+    content: "";
+    position: absolute;
+    width: 420px;
+    height: 420px;
+    right: -130px;
+    bottom: -160px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.085) 0%, rgba(255,255,255,0.025) 38%, transparent 70%);
+    animation: moonGlow 8s ease-in-out infinite alternate;
+  }
+  .ambient::after {
+    content: "";
+    position: absolute;
+    width: 280px;
+    height: 280px;
+    left: 200px;
+    top: -140px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.04) 0%, transparent 68%);
+    animation: moonGlow 11s ease-in-out infinite alternate-reverse;
+  }
+  @keyframes moonGlow {
+    0% { transform: translate(0, 0) scale(1); opacity: 0.85; }
+    100% { transform: translate(-18px, -14px) scale(1.12); opacity: 1; }
+  }
+
+  /* Left Sidebar */
+  .sidebar {
+    position: relative;
+    z-index: 2;
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+    padding: 26px 22px 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    animation: slideRight 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .brand-icon {
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .brand-icon img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 10px rgba(255,255,255,0.22));
+  }
+  .brand-name {
+    font-size: 16.5px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--white);
+  }
+
+  /* Vertical Stepper with connecting rail */
+  .stepper {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-top: -10px;
+  }
+  .stepper::before {
+    content: "";
+    position: absolute;
+    left: 4.5px;
+    top: 10px;
+    bottom: 10px;
+    width: 1px;
+    background: rgba(255,255,255,0.08);
+  }
+  .step-rail {
+    position: absolute;
+    left: 4.5px;
+    top: 10px;
+    width: 1px;
+    height: 0%;
+    background: var(--white);
+    transition: height 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .step {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--muted);
+    transition: color 0.25s ease, transform 0.25s ease;
+  }
+  .step .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #27272a;
+    border: 2px solid var(--sidebar);
+    transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    flex-shrink: 0;
+  }
+  .step.done {
+    color: #a1a1aa;
+  }
+  .step.done .dot {
+    background: #e4e4e7;
+  }
+  .step.active {
+    color: var(--white);
+    font-weight: 700;
+    transform: translateX(3px);
+  }
+  .step.active .dot {
+    background: var(--white);
+    box-shadow: 0 0 0 4px rgba(255,255,255,0.16), 0 0 14px rgba(255,255,255,0.45);
+    animation: dotPulse 2.2s ease-in-out infinite;
+  }
+  @keyframes dotPulse {
+    0%, 100% { box-shadow: 0 0 0 4px rgba(255,255,255,0.16), 0 0 12px rgba(255,255,255,0.4); }
+    50% { box-shadow: 0 0 0 7px rgba(255,255,255,0.06), 0 0 20px rgba(255,255,255,0.65); }
+  }
+
+  .side-foot {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+
+  /* Right Main Panel */
+  .main {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+  }
+  .titlebar {
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 12px;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .win-btn {
+    width: 30px;
+    height: 28px;
+    border: none;
+    background: transparent;
+    color: var(--silver);
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
+  }
+  .win-btn:hover { background: rgba(255,255,255,0.09); color: #fff; }
+  .win-btn:active { transform: scale(0.92); }
+  .win-btn.close:hover { background: rgba(255,255,255,0.16); color: #fff; }
+
+  /* Floating corner watermark emblem (pure B&W Moon style) */
+  .watermark {
+    position: absolute;
+    right: -34px;
+    bottom: -44px;
+    width: 210px;
+    height: 210px;
+    opacity: 0.09;
+    pointer-events: none;
+    z-index: 0;
+    transition: opacity 0.4s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    animation: floatMoon 6.5s ease-in-out infinite;
+  }
+  .watermark.dim {
+    opacity: 0.035;
+    transform: scale(0.92);
+  }
+  @keyframes floatMoon {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-9px) rotate(2.5deg); }
+  }
+
+  .content {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    padding: 4px 38px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .content.top {
+    justify-content: flex-start;
+    padding-top: 20px;
+  }
+
+  /* Staggered spring entrance */
+  .anim-1 { animation: enterUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.02s both; }
+  .anim-2 { animation: enterUp 0.40s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both; }
+  .anim-3 { animation: enterUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both; }
+  .anim-4 { animation: enterUp 0.44s cubic-bezier(0.22, 1, 0.36, 1) 0.20s both; }
+  @keyframes enterUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes slideRight {
+    from { opacity: 0; transform: translateX(-10px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--silver);
+    margin-bottom: 10px;
+  }
+  .eyebrow-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--white);
+  }
+
+  h1 {
+    margin: 0 0 10px;
+    font-size: 31px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+    color: var(--white);
+  }
+  .desc {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.55;
+    color: var(--silver);
+    max-width: 370px;
+  }
+
+  .card {
+    margin-top: 16px;
+    padding: 15px 17px;
+    border-radius: 13px;
+    background: rgba(17, 17, 20, 0.88);
+    border: 1px solid var(--border);
+    font-size: 12.2px;
+    font-weight: 500;
+    line-height: 1.55;
+    color: #d4d4d8;
+    backdrop-filter: blur(8px);
+  }
+  .card ul {
+    margin: 8px 0 0;
+    padding-left: 16px;
+  }
+  .card li { margin: 4px 0; }
+
+  .path-box {
+    margin-top: 14px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 600;
+    color: #d4d4d8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Animated checkboxes */
+  .checks {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    margin-top: 18px;
+  }
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #e4e4e7;
+    cursor: pointer;
+    transition: color 0.15s ease;
+  }
+  .check:hover { color: #ffffff; }
+  .check input { display: none; }
+  .check .box {
+    width: 19px;
+    height: 19px;
+    border-radius: 6px;
+    border: 1.5px solid rgba(255,255,255,0.24);
+    background: #0c0c0f;
+    display: grid;
+    place-items: center;
+    transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    flex-shrink: 0;
+  }
+  .check:hover .box { border-color: rgba(255,255,255,0.5); }
+  .check input:checked + .box {
+    background: var(--white);
+    border-color: var(--white);
+    color: #000;
+    transform: scale(1.04);
+  }
+  .check svg polyline {
+    stroke-dasharray: 16;
+    stroke-dashoffset: 16;
+    transition: stroke-dashoffset 0.22s cubic-bezier(0.22, 1, 0.36, 1) 0.04s;
+  }
+  .check input:checked + .box svg polyline {
+    stroke-dashoffset: 0;
+  }
+
+  /* Progress Bar with Liquid White Shimmer */
+  .progress-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 13.5px;
+    font-weight: 700;
+    margin-top: 22px;
+    color: var(--white);
+  }
+  .progress-pct {
+    font-variant-numeric: tabular-nums;
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .progress-track {
+    margin-top: 11px;
+    height: 9px;
+    border-radius: 99px;
+    background: #17171b;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .progress-fill {
+    position: relative;
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    background: var(--white);
+    transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow: hidden;
+  }
+  .progress-fill::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(0,0,0,0.20), transparent);
+    animation: sheen 1.25s ease-in-out infinite;
+  }
+  @keyframes sheen {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+  .sub-note {
+    margin-top: 11px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  /* Footer & Kinetic Buttons */
+  .footer {
+    position: relative;
+    z-index: 2;
+    height: 68px;
+    padding: 0 38px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .footer-right {
+    display: flex;
+    gap: 10px;
+    margin-left: auto;
+  }
+  .btn {
+    position: relative;
+    overflow: hidden;
+    height: 40px;
+    padding: 0 22px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, box-shadow 0.2s ease, border-color 0.16s ease, color 0.16s ease;
+  }
+  .btn:active:not(:disabled) { transform: scale(0.96); }
+
+  .btn-primary {
+    background: var(--white);
+    color: #050506;
+    box-shadow: 0 4px 18px rgba(255,255,255,0.12);
+  }
+  .btn-primary:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 26px rgba(255,255,255,0.24);
+  }
+  .btn-primary::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.75) 50%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform 0.55s ease;
+  }
+  .btn-primary:hover:not(:disabled)::after {
+    transform: translateX(120%);
+  }
+  .btn-primary:disabled {
+    background: #232328;
+    color: #52525b;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+  .btn-ghost {
+    background: var(--surface);
+    color: #e4e4e7;
+    border-color: var(--border-hi);
+  }
+  .btn-ghost:hover {
+    background: var(--surface-hover);
+    color: #ffffff;
+    border-color: rgba(255,255,255,0.28);
+  }
+  .btn-outline-muted {
+    background: transparent;
+    color: var(--silver);
+    border-color: var(--border);
+  }
+  .btn-outline-muted:hover {
+    background: rgba(255,255,255,0.06);
+    color: var(--white);
+    border-color: var(--border-hi);
+  }
+  .btn-uninstall-solid {
+    background: var(--white);
+    color: #000000;
+  }
+  .btn-uninstall-solid:hover {
+    background: #e4e4e7;
+  }
+
+  .done-badge {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--white);
+    color: #000;
+    display: grid;
+    place-items: center;
+    margin-bottom: 16px;
+    box-shadow: 0 0 28px rgba(255,255,255,0.25);
+    animation: popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.5); }
+    to { opacity: 1; transform: scale(1); }
+  }
+</style>
+</head>
+<body>
+<div class="ambient"></div>
+<div class="shell">
+  <aside class="sidebar" data-tauri-drag-region>
+    <div class="brand" data-tauri-drag-region>
+      <div class="brand-icon" data-tauri-drag-region>
+        <img src="moon_logo.png" alt="Moon" data-tauri-drag-region />
+      </div>
+      <span class="brand-name" data-tauri-drag-region>Moon Client</span>
+    </div>
+
+    <div class="stepper" id="stepper" data-tauri-drag-region>
+      <div class="step-rail" id="stepRail"></div>
+      <div class="step active" data-step="0"><span class="dot"></span>Welcome</div>
+      <div class="step" data-step="1"><span class="dot"></span>Terms &amp; Privacy</div>
+      <div class="step" data-step="2"><span class="dot"></span>Options</div>
+      <div class="step" data-step="3"><span class="dot"></span>Install</div>
+      <div class="step" data-step="4"><span class="dot"></span>Done</div>
+    </div>
+
+    <div class="side-foot" id="verLabel" data-tauri-drag-region>Setup 3.2.0</div>
+  </aside>
+
+  <section class="main">
+    <header class="titlebar" data-tauri-drag-region>
+      <button class="win-btn" id="btnMin" title="Minimize">
+        <svg width="12" height="12" viewBox="0 0 12 12"><line x1="2" y1="6" x2="10" y2="6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+      <button class="win-btn close" id="btnClose" title="Close">
+        <svg width="12" height="12" viewBox="0 0 12 12"><line x1="2.5" y1="2.5" x2="9.5" y2="9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="9.5" y1="2.5" x2="2.5" y2="9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+
+    <img class="watermark" id="watermark" src="moon_logo.png" alt="" />
+    <main class="content" id="content"></main>
+    <footer class="footer" id="footer"></footer>
+  </section>
+</div>
+
+<script>
+// Hide browser right-click menu, drag ghost & DevTools shortcuts
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('dragstart', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+  if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I','J','C'].includes(e.key.toUpperCase())) || (e.ctrlKey && e.key.toUpperCase() === 'U')) {
+    e.preventDefault();
+  }
+});
+
+const { invoke } = window.__TAURI__.core;
+const { listen } = window.__TAURI__.event;
+const appWindow = window.__TAURI__.window.getCurrentWindow();
+
+document.getElementById('btnMin').addEventListener('click', () => appWindow.minimize());
+document.getElementById('btnClose').addEventListener('click', () => appWindow.close());
+
+const checkSvg = '<svg width="12" height="12" viewBox="0 0 12 12"><polyline points="2.2,6.2 5,9 9.8,3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+let state = {
+  version: '3.2.0',
+  installed: false,
+  installedSizeMb: 0,
+  installDir: '',
+  dataDir: '',
+  forceUninstall: false,
+  hasPayload: true,
+};
+let step = 'welcome';
+let accepted = false;
+let optDesktop = true;
+let optStart = true;
+let optLaunch = true;
+let optKeepData = true;
+let prog = { pct: 0, status: 'Preparing...', sub: '', error: null };
+
+function updateStepper(activeIdx) {
+  document.querySelectorAll('#stepper .step').forEach(el => {
+    const i = Number(el.dataset.step);
+    el.classList.toggle('done', i < activeIdx);
+    el.classList.toggle('active', i === activeIdx);
+  });
+  const pct = (activeIdx / 4) * 100;
+  document.getElementById('stepRail').style.height = `calc(${pct}% - 20px * ${pct / 100})`;
+}
+
+function render() {
+  const c = document.getElementById('content');
+  const f = document.getElementById('footer');
+  const wm = document.getElementById('watermark');
+  c.className = 'content';
+  wm.classList.toggle('dim', step === 'terms' || step === 'options' || step === 'install');
+  document.getElementById('verLabel').textContent = `Setup ${state.version}`;
+
+  if (step === 'welcome') {
+    updateStepper(0);
+    if (state.installed) {
+      c.innerHTML = `
+        <div class="eyebrow anim-1"><span class="eyebrow-dot"></span>Installed Detected</div>
+        <h1 class="anim-1">Moon Client<br/>is ready.</h1>
+        <p class="desc anim-2">Detected v${state.version} (${state.installedSizeMb} MB). Launch right away, repair your installation, or uninstall cleanly.</p>
+        <div class="path-box anim-3">${state.installDir}</div>
+      `;
+      f.innerHTML = `
+        <button class="btn btn-outline-muted anim-4" id="btnRepair">Repair</button>
+        <div class="footer-right anim-4">
+          <button class="btn btn-ghost" id="btnUninst">Uninstall</button>
+          <button class="btn btn-primary" id="btnLaunch">Launch</button>
+        </div>
+      `;
+      document.getElementById('btnRepair').onclick = () => { step = 'options'; render(); };
+      document.getElementById('btnUninst').onclick = () => { step = 'uninstall'; render(); };
+      document.getElementById('btnLaunch').onclick = () => invoke('launch_app');
+    } else {
+      c.innerHTML = `
+        <div class="eyebrow anim-1"><span class="eyebrow-dot"></span>Offline Setup • v${state.version}</div>
+        <h1 class="anim-1">Welcome to<br/>Moon Client.</h1>
+        <p class="desc anim-2">This installs Moon Launcher directly on your PC with zero extra downloads required. It only takes a few seconds.</p>
+      `;
+      f.innerHTML = `<div class="footer-right anim-3"><button class="btn btn-primary" id="btnNext">Next</button></div>`;
+      document.getElementById('btnNext').onclick = () => { step = 'terms'; render(); };
+    }
+    return;
+  }
+
+  if (step === 'terms') {
+    updateStepper(1);
+    c.className = 'content top';
+    c.innerHTML = `
+      <h1 class="anim-1" style="font-size:27px;">Terms &amp; Privacy</h1>
+      <p class="desc anim-1">Review our license and privacy details before installing.</p>
+      <div class="card anim-2">
+        Moon Launcher is open-source software (GNU AGPL-3.0) for Windows and Linux.
+        <ul>
+          <li>You must own a legitimate copy of Minecraft: Java Edition.</li>
+          <li>Official Microsoft OAuth2 sign-in stays locally on your device.</li>
+          <li>Optional cosmetics &amp; World Host session sync use Supabase.</li>
+          <li>Not affiliated with Mojang Studios or Microsoft.</li>
+        </ul>
+      </div>
+      <div class="checks anim-3">
+        <label class="check">
+          <input type="checkbox" id="chkAccept" ${accepted ? 'checked' : ''} />
+          <span class="box">${checkSvg}</span>
+          <span>I accept the Terms &amp; Privacy Policy</span>
+        </label>
+      </div>
+    `;
+    f.innerHTML = `
+      <button class="btn btn-outline-muted" id="btnBack">Back</button>
+      <div class="footer-right"><button class="btn btn-primary" id="btnNext" ${accepted ? '' : 'disabled'}>Next</button></div>
+    `;
+    document.getElementById('chkAccept').onchange = e => {
+      accepted = e.target.checked;
+      document.getElementById('btnNext').disabled = !accepted;
+    };
+    document.getElementById('btnBack').onclick = () => { step = 'welcome'; render(); };
+    document.getElementById('btnNext').onclick = () => { if (accepted) { step = 'options'; render(); } };
+    return;
+  }
+
+  if (step === 'options') {
+    updateStepper(2);
+    c.className = 'content top';
+    c.innerHTML = `
+      <h1 class="anim-1" style="font-size:27px;">Install Options</h1>
+      <p class="desc anim-1">Customize shortcuts and launch behavior.</p>
+      <div class="path-box anim-2">Location:  ${state.installDir}</div>
+      <div class="checks anim-3">
+        <label class="check">
+          <input type="checkbox" id="chkDesk" ${optDesktop ? 'checked' : ''} />
+          <span class="box">${checkSvg}</span>
+          <span>Create Desktop shortcut</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="chkStart" ${optStart ? 'checked' : ''} />
+          <span class="box">${checkSvg}</span>
+          <span>Add Moon Client to Start Menu</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="chkLaunch" ${optLaunch ? 'checked' : ''} />
+          <span class="box">${checkSvg}</span>
+          <span>Launch Moon Client when setup finishes</span>
+        </label>
+      </div>
+    `;
+    f.innerHTML = `
+      <button class="btn btn-outline-muted" id="btnBack">Back</button>
+      <div class="footer-right"><button class="btn btn-primary" id="btnInstall">Install</button></div>
+    `;
+    document.getElementById('chkDesk').onchange = e => optDesktop = e.target.checked;
+    document.getElementById('chkStart').onchange = e => optStart = e.target.checked;
+    document.getElementById('chkLaunch').onchange = e => optLaunch = e.target.checked;
+    document.getElementById('btnBack').onclick = () => { step = state.installed ? 'welcome' : 'terms'; render(); };
+    document.getElementById('btnInstall').onclick = () => {
+      step = 'install';
+      prog = { pct: 3, status: 'Preparing install...', sub: 'Offline standalone package', error: null };
+      render();
+      invoke('start_install', { desktop: optDesktop, startMenu: optStart, launchAfter: optLaunch });
+    };
+    return;
+  }
+
+  if (step === 'install') {
+    updateStepper(3);
+    c.innerHTML = `
+      <h1 class="anim-1" style="font-size:28px;">${prog.error ? 'Setup failed' : 'Installing...'}</h1>
+      <div class="progress-row anim-2">
+        <span id="progStatus">${prog.status}</span>
+        <span class="progress-pct" id="progPct">${prog.pct}%</span>
+      </div>
+      <div class="progress-track anim-2"><div class="progress-fill" id="progFill" style="width:${prog.pct}%"></div></div>
+      <div class="sub-note anim-3" id="progSub">${prog.error || prog.sub}</div>
+    `;
+    f.innerHTML = prog.error
+      ? `<button class="btn btn-outline-muted" id="btnCloseErr">Close</button><div class="footer-right"><button class="btn btn-primary" id="btnRetry">Retry</button></div>`
+      : `<div class="footer-right"><button class="btn btn-ghost" id="btnCancel">Cancel</button></div>`;
+    if (prog.error) {
+      document.getElementById('btnCloseErr').onclick = () => appWindow.close();
+      document.getElementById('btnRetry').onclick = () => {
+        prog = { pct: 3, status: 'Retrying...', sub: '', error: null };
+        render();
+        invoke('start_install', { desktop: optDesktop, startMenu: optStart, launchAfter: optLaunch });
+      };
+    } else {
+      document.getElementById('btnCancel').onclick = () => appWindow.close();
+    }
+    return;
+  }
+
+  if (step === 'uninstall') {
+    updateStepper(0);
+    c.className = 'content top';
+    c.innerHTML = `
+      <h1 class="anim-1" style="font-size:27px;">Uninstall Moon Client?</h1>
+      <p class="desc anim-2">Removes Moon Launcher files, shortcuts, and the Windows Apps uninstall entry.</p>
+      <div class="checks anim-3" style="margin-top:24px;">
+        <label class="check">
+          <input type="checkbox" id="chkKeep" ${optKeepData ? 'checked' : ''} />
+          <span class="box">${checkSvg}</span>
+          <span>Keep my worlds, mods &amp; instances (.moonlauncher)</span>
+        </label>
+      </div>
+    `;
+    f.innerHTML = `
+      <button class="btn btn-outline-muted" id="btnBack">Back</button>
+      <div class="footer-right"><button class="btn btn-uninstall-solid" id="btnDoUninst">Uninstall Now</button></div>
+    `;
+    document.getElementById('chkKeep').onchange = e => optKeepData = e.target.checked;
+    document.getElementById('btnBack').onclick = () => { step = 'welcome'; render(); };
+    document.getElementById('btnDoUninst').onclick = () => {
+      step = 'install';
+      prog = { pct: 5, status: 'Removing Moon Launcher...', sub: 'Closing running instances', error: null };
+      render();
+      invoke('start_uninstall', { keepData: optKeepData });
+    };
+    return;
+  }
+
+  if (step === 'done' || step === 'done-uninstall') {
+    updateStepper(4);
+    const isUn = step === 'done-uninstall';
+    c.innerHTML = `
+      <div class="done-badge">
+        <svg width="24" height="24" viewBox="0 0 24 24"><polyline points="5,12.5 10,17.5 19,7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <h1 class="anim-1">${isUn ? 'Uninstalled.' : "You're all set."}</h1>
+      <p class="desc anim-2">${prog.sub || (isUn ? 'Moon Launcher has been removed.' : 'Moon Launcher is installed and registered with Windows.')}</p>
+    `;
+    f.innerHTML = isUn
+      ? `<div class="footer-right"><button class="btn btn-primary" id="btnDone">Done</button></div>`
+      : `<button class="btn btn-outline-muted" id="btnDone">Done</button><div class="footer-right"><button class="btn btn-primary" id="btnLaunchNow">Launch Now</button></div>`;
+    document.getElementById('btnDone').onclick = () => appWindow.close();
+    const ln = document.getElementById('btnLaunchNow');
+    if (ln) ln.onclick = () => invoke('launch_app');
+  }
+}
+
+listen('install-progress', evt => {
+  const p = evt.payload;
+  prog = { pct: p.pct, status: p.status, sub: p.sub, error: p.error };
+  if (p.error) { render(); return; }
+  if (p.done) { step = p.mode === 'uninstall' ? 'done-uninstall' : 'done'; render(); return; }
+  const stEl = document.getElementById('progStatus');
+  const pcEl = document.getElementById('progPct');
+  const flEl = document.getElementById('progFill');
+  const sbEl = document.getElementById('progSub');
+  if (stEl && pcEl && flEl && sbEl) {
+    stEl.textContent = p.status;
+    pcEl.textContent = `${p.pct}%`;
+    flEl.style.width = `${p.pct}%`;
+    sbEl.textContent = p.sub;
+  } else {
+    render();
+  }
+});
+
+invoke('get_init_state').then(s => {
+  state = s;
+  if (s.forceUninstall && s.installed) step = 'uninstall';
+  render();
+});
+</script>
+</body>
+</html>

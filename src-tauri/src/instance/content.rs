@@ -7,7 +7,7 @@ use sha1::{Digest, Sha1};
 
 use crate::paths::FluxPaths;
 use crate::downloader::engine::{DownloadEngine, DownloadTask};
-use tauri::AppHandle;
+use crate::AppHandle;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ContentUpdateItem {

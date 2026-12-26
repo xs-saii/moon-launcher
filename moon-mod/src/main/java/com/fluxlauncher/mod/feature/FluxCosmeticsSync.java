@@ -70,18 +70,49 @@ public final class FluxCosmeticsSync {
             HEARTBEAT_EXEC.scheduleAtFixedRate(() -> {
                 try {
                     publishLocalCosmetics();
+                    reportPlaytimeHeartbeat(300);
                 } catch (Throwable ignored) {}
             }, 300, 300, TimeUnit.SECONDS);
         }
     }
 
+    private static void reportPlaytimeHeartbeat(int deltaSeconds) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc == null || mc.getSession() == null || mc.world == null) return;
+        String username = mc.getSession().getUsername();
+        UUID uuid = mc.getSession().getUuidOrNull();
+        if (username == null || username.isBlank()) return;
+        String baseUrl = trimSlash(DEFAULT_RELAY_URL);
+        if (baseUrl.isBlank()) return;
+        JsonObject payload = new JsonObject();
+        payload.addProperty("username", username);
+        if (uuid != null) payload.addProperty("uuid", uuid.toString());
+        payload.addProperty("deltaSeconds", deltaSeconds);
+        EXEC.submit(() -> {
+            try {
+                HttpRequest req = HttpRequest.newBuilder()
+                        .uri(URI.create(baseUrl + "/api/leaderboard/heartbeat"))
+                        .timeout(Duration.ofSeconds(5))
+                        .header("Content-Type", "application/json")
+                        .header("X-Flux-Token", RELAY_TOKEN)
+                        .POST(HttpRequest.BodyPublishers.ofString(GSON.toJson(payload)))
+                        .build();
+                HTTP.send(req, HttpResponse.BodyHandlers.discarding());
+            } catch (Throwable ignored) {}
+        });
+    }
+
     private static volatile String lastRemoteSig = "";
     private static volatile long lastRemotePostMs = 0L;
 
-    private static final String DEFAULT_RELAY_URL = System.getenv("MOON_RELAY_URL") != null ? System.getenv("MOON_RELAY_URL") : "";
-    private static final String RELAY_TOKEN = System.getenv("MOON_RELAY_TOKEN") != null ? System.getenv("MOON_RELAY_TOKEN") : "";
+    private static final String DEFAULT_RELAY_URL = System.getenv("MOON_RELAY_URL") != null && !System.getenv("MOON_RELAY_URL").isBlank()
+            ? System.getenv("MOON_RELAY_URL")
+            : "https://gwkxxfovoudlfryovxxt.supabase.co/functions/v1/moon-api";
+    private static final String RELAY_TOKEN = System.getenv("MOON_RELAY_TOKEN") != null && !System.getenv("MOON_RELAY_TOKEN").isBlank()
+            ? System.getenv("MOON_RELAY_TOKEN")
+            : "flux_sec_8f93a102c7e849204";
 
-    private static final Path LOCAL_SYNC_FILE = Paths.get(System.getProperty("user.home"), ".fluxlauncher", "cosmetics_peers.json");
+    private static final Path LOCAL_SYNC_FILE = Paths.get(System.getProperty("user.home"), ".moonlauncher", "cosmetics_peers.json");
     private static volatile long lastLocalReadMs = 0L;
     private static volatile boolean localReadInFlight = false;
     private static final Object LOCAL_FILE_LOCK = new Object();

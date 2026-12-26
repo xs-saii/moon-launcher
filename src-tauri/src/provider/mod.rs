@@ -10,7 +10,7 @@ use types::*;
 pub use modrinth::ModrinthProvider;
 pub use modpack::ModpackInstaller;
 use crate::instance::InstanceConfig;
-use tauri::AppHandle;
+use crate::AppHandle;
 
 pub trait ContentProvider: Send + Sync {
     fn search(&self, query: SearchQuery) -> impl std::future::Future<Output = Result<SearchResult, String>> + Send;
@@ -60,19 +60,19 @@ mod lazy_static_or_once {
 
 // ----------------- Tauri Commands -----------------
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub async fn modrinth_search(query: SearchQuery) -> Result<SearchResult, String> {
     let provider = get_default_provider();
     provider.search(query).await
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub async fn modrinth_get_project(id_or_slug: String) -> Result<ProjectDetails, String> {
     let provider = get_default_provider();
     provider.get_project(&id_or_slug).await
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub async fn modrinth_list_versions(
     id_or_slug: String,
     loaders: Option<Vec<String>>,
@@ -88,13 +88,13 @@ pub async fn modrinth_list_versions(
     provider.list_versions(&id_or_slug, filters).await
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub async fn modrinth_get_version(version_id: String) -> Result<ProjectVersion, String> {
     let provider = get_default_provider();
     provider.get_version(&version_id).await
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub async fn modrinth_resolve_dependencies(
     version_id: String,
     mc_version: String,
@@ -108,7 +108,7 @@ pub async fn modrinth_resolve_dependencies(
     provider.resolve_dependencies(&version_id, &env).await
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub async fn modrinth_check_updates_by_hashes(
     hashes: Vec<String>,
     algorithm: Option<String>,
@@ -121,7 +121,7 @@ pub async fn modrinth_check_updates_by_hashes(
     provider.get_versions_by_hashes(&hashes, algo).await
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub async fn modrinth_install_modpack(
     app: AppHandle,
     url: String,
@@ -130,7 +130,7 @@ pub async fn modrinth_install_modpack(
     ModpackInstaller::install_from_url(&url, name.as_deref(), Some(app)).await
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub async fn modrinth_import_mrpack(
     app: AppHandle,
     file_path: String,

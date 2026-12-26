@@ -11,44 +11,44 @@ use microsoft::MicrosoftAuth;
 use base64::prelude::*;
 use crate::paths::FluxPaths;
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn auth_list_accounts() -> Vec<Account> {
     AccountStorage::load_accounts()
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn auth_get_active_account() -> Option<Account> {
     AccountStorage::get_active_account()
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn auth_set_active_account(id: String) -> Result<Account, String> {
     AccountStorage::set_active_account(&id)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn auth_add_offline_account(username: String) -> Result<Account, String> {
     let new_account = create_offline_account(&username)?;
     AccountStorage::add_or_update_account(new_account)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn auth_remove_account(id: String) -> Result<(), String> {
     AccountStorage::remove_account(&id)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub async fn auth_start_microsoft_login() -> Result<DeviceCodeResponse, String> {
     MicrosoftAuth::start_device_code_login().await
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub async fn auth_poll_microsoft_login(device_code: String) -> Result<Account, String> {
     let account = MicrosoftAuth::poll_device_code_login(&device_code).await?;
     AccountStorage::add_or_update_account(account)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn auth_set_offline_skin(
     account_id: String,
     skin_data: String,
@@ -96,7 +96,7 @@ pub fn auth_set_offline_skin(
     Ok(updated)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub async fn auth_fetch_skin_by_username(
     account_id: String,
     username: String,
@@ -202,7 +202,7 @@ pub async fn auth_fetch_skin_by_username(
     Ok(updated)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn auth_remove_offline_skin(account_id: String) -> Result<Account, String> {
     let mut accounts = AccountStorage::load_accounts();
     let account = accounts

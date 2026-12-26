@@ -61,6 +61,7 @@ public final class FluxMusicService {
     private static final Set<String> AUDIO_EXTS = Set.of(".mp3", ".wav", ".ogg", ".flac", ".m4a", ".aac");
     private static volatile String cachedAudiusHost = null;
     private static volatile String cachedFfmpegPath = null;
+    private static volatile boolean ffmpegLookedUp = false;
     private static final ConcurrentHashMap<String, Integer> LOCAL_DURATION_CACHE = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<String, Mp3Metadata> MP3_META_CACHE = new ConcurrentHashMap<>();
 
@@ -212,7 +213,7 @@ public final class FluxMusicService {
                         String hay = (base + " " + title + " " + artist).toLowerCase(Locale.ROOT);
                         if (!hay.contains(q)) return;
                     }
-                    int dur = meta != null && meta.durationSec > 0 ? meta.durationSec : probeDurationSec(absPath);
+                    int dur = meta != null && meta.durationSec > 0 ? meta.durationSec : probeDurationFast(absPath);
                     dedup.putIfAbsent(absPath.toLowerCase(Locale.ROOT), new FluxMusicTrack(
                             absPath,
                             title,
@@ -244,7 +245,7 @@ public final class FluxMusicService {
             }
             int dur = ct.durationSec;
             if (dur <= 0 && !isHttpUrl(ct.source)) {
-                dur = probeDurationSec(ct.source);
+                dur = probeDurationFast(ct.source);
                 if (dur > 0) ct.durationSec = dur;
             }
             String id = ct.id != null && !ct.id.isBlank() ? ct.id : ct.source;
@@ -627,7 +628,7 @@ public final class FluxMusicService {
         return -1;
     }
 
-    public static int probeDurationSec(String filePath) {
+    public static int probeDurationFast(String filePath) {
         if (filePath == null || filePath.isBlank() || isHttpUrl(filePath)) return 0;
         Integer cached = LOCAL_DURATION_CACHE.get(filePath);
         if (cached != null && cached > 0) return cached;
@@ -653,6 +654,15 @@ public final class FluxMusicService {
                 }
             } catch (Throwable ignored) {}
         }
+        return 0;
+    }
+
+    public static int probeDurationSec(String filePath) {
+        int fast = probeDurationFast(filePath);
+        if (fast > 0) return fast;
+        if (filePath == null || filePath.isBlank() || isHttpUrl(filePath)) return 0;
+        Path path = Path.of(filePath);
+        if (!Files.isRegularFile(path)) return 0;
 
         String ffmpeg = findFfmpeg();
         if (ffmpeg == null) return 0;
@@ -690,6 +700,8 @@ public final class FluxMusicService {
         if (cachedFfmpegPath != null && Files.exists(Path.of(cachedFfmpegPath))) {
             return cachedFfmpegPath;
         }
+        if (ffmpegLookedUp) return null;
+        ffmpegLookedUp = true;
         String onPath = findOnPath("ffmpeg.exe");
         if (onPath != null) {
             cachedFfmpegPath = onPath;

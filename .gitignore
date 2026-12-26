@@ -3,7 +3,10 @@ node_modules/
 dist/
 dist-linux/
 src-tauri/target/
+installer-tauri/target/
 crates/**/target/
+.gravitas/
+installer-stub/
 .fluxlauncher/
 _archive/
 build/

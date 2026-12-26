@@ -5,9 +5,12 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Frustum;
 import net.minecraft.client.render.entity.EntityRenderManager;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.ExperienceOrbEntity;
+import net.minecraft.entity.FallingBlockEntity;
 import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.entity.decoration.ItemFrameEntity;
 import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.projectile.PersistentProjectileEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -33,7 +36,7 @@ public class EntityRenderManagerMixin {
         }
 
         int maxDist = FluxConfigManager.get().fpsBoost.entityDistance;
-        double distSq = entity.squaredDistanceTo(client.player);
+        double distSq = entity.squaredDistanceTo(x, y, z);
 
         // Cull distant general entities
         if (distSq > (double) (maxDist * maxDist)) {
@@ -41,9 +44,11 @@ public class EntityRenderManagerMixin {
             return;
         }
 
-        // Aggressive culling for non-essential decorative entities beyond 32 blocks
-        if (distSq > 1024.0) { // 32 * 32
-            if (entity instanceof ItemEntity || entity instanceof ItemFrameEntity || entity instanceof ArmorStandEntity) {
+        // Aggressive culling for non-essential decorative/minor entities beyond 28 blocks
+        if (distSq > 784.0) { // 28 * 28
+            if (entity instanceof ItemEntity || entity instanceof ItemFrameEntity
+                    || entity instanceof ArmorStandEntity || entity instanceof ExperienceOrbEntity
+                    || entity instanceof FallingBlockEntity || entity instanceof PersistentProjectileEntity) {
                 cir.setReturnValue(false);
             }
         }

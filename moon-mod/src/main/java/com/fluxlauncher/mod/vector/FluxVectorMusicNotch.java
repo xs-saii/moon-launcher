@@ -30,6 +30,7 @@ public final class FluxVectorMusicNotch {
 
     private static float animShow = 0f;
     private static float animHover = 0f;
+    private static float animPrevBtn = 0f;
     private static float animPlayBtn = 0f;
     private static float animNextBtn = 0f;
     private static float animLyricShow = 0f;
@@ -48,7 +49,7 @@ public final class FluxVectorMusicNotch {
     }
 
     public static float getLogicalWidth(boolean expanded, float nScale) {
-        return (expanded ? 302f : 264f) * nScale;
+        return (expanded ? 334f : 264f) * nScale;
     }
 
     public static float getLogicalHeight(float nScale) {
@@ -57,7 +58,7 @@ public final class FluxVectorMusicNotch {
 
     public static void render(float dt, int fbW, int fbH, boolean interactiveCursor) {
         FluxConfig cfg = FluxConfigManager.get();
-        if (!cfg.masterEnabled || !cfg.music.enabled || !cfg.music.showNotch) return;
+        if (!cfg.masterEnabled || (cfg.notch != null && cfg.notch.enabled) || !cfg.music.enabled || !cfg.music.showNotch) return;
 
         FluxMusicTrack track = FluxMusicManager.getCurrentTrack();
         boolean inMusicTab = FluxVectorOverlay.visible && FluxVectorDashboard.isMusicTabActive();
@@ -102,11 +103,11 @@ public final class FluxVectorMusicNotch {
         if (hasActiveLyric) {
             String shapedLine = FluxUrduText.shapeForImGui(lyricRes.lines.get(lyricIdx).text);
             float lineLogicalW = textSize(shapedLine, 4)[0] / guiScale;
-            desiredLogicalW = Math.max(280f * nScale, Math.min(430f * nScale, lineLogicalW + 84f * nScale));
+            desiredLogicalW = Math.max(300f * nScale, Math.min(440f * nScale, lineLogicalW + 108f * nScale));
         } else {
-            desiredLogicalW = lerp(264f, 302f, animHover) * nScale;
+            desiredLogicalW = lerp(264f, 334f, animHover) * nScale;
         }
-        desiredLogicalW = Math.max(desiredLogicalW, lerp(264f, 302f, animHover) * nScale);
+        desiredLogicalW = Math.max(desiredLogicalW, lerp(264f, 334f, animHover) * nScale);
         smoothBaseW = smooth(smoothBaseW, desiredLogicalW, dt, 10f);
 
         float mouseGuiX = -1e4f;
@@ -140,15 +141,21 @@ public final class FluxVectorMusicNotch {
         float btnSize = 20f * nScale;
         float nextBtnX = nx + baseW - 10f * nScale - btnSize;
         float playBtnX = nextBtnX - 5f * nScale - btnSize;
+        float prevBtnX = playBtnX - 5f * nScale - btnSize;
         float btnY = ny + (baseH - btnSize) * 0.5f;
 
-        boolean hitPlay = animHover > 0.35f && inRect(mouseGuiX, mouseGuiY, playBtnX, btnY, btnSize, btnSize);
-        boolean hitNext = animHover > 0.35f && inRect(mouseGuiX, mouseGuiY, nextBtnX, btnY, btnSize, btnSize);
+        boolean hitPrev = animHover > 0.30f && inRect(mouseGuiX, mouseGuiY, prevBtnX, btnY, btnSize, btnSize);
+        boolean hitPlay = animHover > 0.30f && inRect(mouseGuiX, mouseGuiY, playBtnX, btnY, btnSize, btnSize);
+        boolean hitNext = animHover > 0.30f && inRect(mouseGuiX, mouseGuiY, nextBtnX, btnY, btnSize, btnSize);
+        animPrevBtn = smooth(animPrevBtn, hitPrev ? 1f : 0f, dt, 16f);
         animPlayBtn = smooth(animPlayBtn, hitPlay ? 1f : 0f, dt, 16f);
         animNextBtn = smooth(animNextBtn, hitNext ? 1f : 0f, dt, 16f);
 
         if (interactiveCursor && mouseClicked) {
-            if (hitPlay) {
+            if (hitPrev) {
+                FluxVectorInput.playClick();
+                FluxMusicManager.previous();
+            } else if (hitPlay) {
                 FluxVectorInput.playClick();
                 FluxMusicManager.togglePlayPause();
             } else if (hitNext) {
@@ -206,7 +213,7 @@ public final class FluxVectorMusicNotch {
             animDY = 0f;
             gAlpha = animShow;
 
-            drawUnifiedNotch(px, py, pw, ph, effScale, track, animHover, animPlayBtn, animNextBtn,
+            drawUnifiedNotch(px, py, pw, ph, effScale, track, animHover, animPrevBtn, animPlayBtn, animNextBtn,
                     interactiveCursor, hasActiveLyric, words, activeWordIdx, rtlLine);
         } finally {
             ox = savedOx;
@@ -227,7 +234,7 @@ public final class FluxVectorMusicNotch {
         float savedHudFont = hudFontScale;
         hudFontScale = Math.min(2.6f, Math.max(0.95f, guiScale * 0.56f * nScale));
         try {
-            drawUnifiedNotch(px, py, pw, ph, guiScale * nScale, track, hoverAnim, 0f, 0f,
+            drawUnifiedNotch(px, py, pw, ph, guiScale * nScale, track, hoverAnim, 0f, 0f, 0f,
                     false, false, Collections.emptyList(), -1, false);
         } finally {
             hudFontScale = savedHudFont;
@@ -236,7 +243,7 @@ public final class FluxVectorMusicNotch {
 
     private static void drawUnifiedNotch(float px, float py, float pw, float ph, float effScale,
                                          FluxMusicTrack track, float hoverAnim,
-                                         float playBtnAnim, float nextBtnAnim, boolean showControls,
+                                         float prevBtnAnim, float playBtnAnim, float nextBtnAnim, boolean showControls,
                                          boolean hasActiveLyric, List<FluxLyricsService.LyricWord> words,
                                          int activeWordIdx, boolean rtlLine) {
         // Sleek full-capsule pill matching Dynamic Island style
@@ -266,14 +273,20 @@ public final class FluxVectorMusicNotch {
                     hasActiveLyric ? WARM_SPOKEN : WHITE);
         }
 
-        // 2. Right Side: 3-Bar Equalizer (idle) OR Play/Pause + Next (hover)
+        // 2. Right Side: 3-Bar Equalizer (idle) OR Prev / Play-Pause / Next (hover)
         float rightReserved;
         if (showControls && hoverAnim > 0.25f) {
-            rightReserved = 54f * effScale;
+            rightReserved = 82f * effScale;
             float btnSize = 20f * effScale;
             float nextX = px + pw - 10f * effScale - btnSize;
             float playX = nextX - 5f * effScale - btnSize;
+            float prevX = playX - 5f * effScale - btnSize;
             float by = py + (ph - btnSize) * 0.5f;
+
+            float[] prevBg = withAlpha(lerp(COLOR_BUTTON, COLOR_HOVER, prevBtnAnim), hoverAnim);
+            fillRect(prevX, by, btnSize, btnSize, 6f * effScale, prevBg);
+            strokeRect(prevX, by, btnSize, btnSize, 6f * effScale, 1f, withAlpha(WHITE, 0.25f * hoverAnim));
+            drawPrevGlyph(prevX + btnSize * 0.5f, by + btnSize * 0.5f, 4.0f * effScale, withAlpha(WHITE, hoverAnim));
 
             float[] playBg = withAlpha(lerp(COLOR_BUTTON, COLOR_HOVER, playBtnAnim), hoverAnim);
             fillRect(playX, by, btnSize, btnSize, 6f * effScale, playBg);
@@ -440,6 +453,13 @@ public final class FluxVectorMusicNotch {
         } else {
             dl.addTriangleFilled(cx - r * 0.65f, cy - r, cx - r * 0.65f, cy + r, cx + r * 0.95f, cy, c);
         }
+    }
+
+    private static void drawPrevGlyph(float cx, float cy, float r, float[] color) {
+        if (dl == null) return;
+        int c = col(color);
+        dl.addRectFilled(cx - r * 0.85f, cy - r * 0.85f, cx - r * 0.45f, cy + r * 0.85f, c, 1f);
+        dl.addTriangleFilled(cx + r * 0.85f, cy - r * 0.85f, cx + r * 0.85f, cy + r * 0.85f, cx - r * 0.35f, cy, c);
     }
 
     private static void drawNextGlyph(float cx, float cy, float r, float[] color) {

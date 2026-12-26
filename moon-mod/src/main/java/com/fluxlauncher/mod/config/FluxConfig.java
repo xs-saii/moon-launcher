@@ -217,6 +217,8 @@ public class FluxConfig implements Serializable {
         public boolean smoothInterpolation = true;
         public float smoothSpeed = 0.2f;
         public boolean scrollZoom = true;
+        public float scrollSensitivity = 1.0f;
+        public boolean rememberLastZoom = false;
         public boolean reduceMouseSensitivity = true;
         public String keyName = "key.keyboard.c";
     }
@@ -596,6 +598,12 @@ public class FluxConfig implements Serializable {
         public boolean smartUpdateIntervals = true;
         public boolean menuBatching = true;
         public boolean lazyAssetLoading = true;
+
+        // Zero-blur CPU/GPU Culling Optimizations
+        public boolean blockEntityCulling = true;
+        public boolean smartLeaves = true;
+        public boolean animatedSpriteThrottle = true;
+        public boolean shadowCulling = true;
     }
 
     public static class CustomTrackConfig implements Serializable {
@@ -644,4 +652,100 @@ public class FluxConfig implements Serializable {
         public float density = 0.65f;
         public boolean criticalOnly = false;
     }
+
+    public ElytraEffectsConfig elytraEffects = new ElytraEffectsConfig();
+
+    public static class ElytraEffectsConfig implements Serializable {
+        private static final long serialVersionUID = 1L;
+        public boolean enabled = true;
+        public int trailColor = 0xFFFFFF;
+        public int trailLength = 72;
+        public float opacity = 0.85f;
+        public boolean rainbow = false;
+        public boolean glowParticles = true;
+    }
+
+    public NotchConfig notch = new NotchConfig();
+
+    public static class NotchConfig implements Serializable {
+        private static final long serialVersionUID = 1L;
+        public boolean enabled = true;
+        public boolean showTime = true;
+        public boolean showMusic = true;
+        public boolean showTimer = true;
+        public boolean showDamageAlerts = true;
+        public boolean showCapsLockAlerts = true;
+        public boolean showDurabilityAlerts = true;
+        public boolean showScreenshotAlerts = true;
+        public boolean showDiscordAlerts = true;
+        public float scale = 1.0f;
+    }
+
+    public ComboConfig combo = new ComboConfig();
+
+    public static class ComboConfig implements Serializable {
+        private static final long serialVersionUID = 1L;
+        public boolean enabled = false;
+        public int x = 8;
+        public int y = 165;
+        public float scale = 1.0f;
+        public int resetMs = 3000;
+    }
+
+    public ReachConfig reach = new ReachConfig();
+
+    public static class ReachConfig implements Serializable {
+        private static final long serialVersionUID = 1L;
+        public boolean enabled = false;
+        public int x = 8;
+        public int y = 190;
+        public float scale = 1.0f;
+    }
+
+    public BpsConfig bps = new BpsConfig();
+
+    public static class BpsConfig implements Serializable {
+        private static final long serialVersionUID = 1L;
+        public boolean enabled = false;
+        public int x = 8;
+        public int y = 112;
+        public float scale = 1.0f;
+        public boolean includeVertical = false;
+    }
+
+    public BiomeConfig biome = new BiomeConfig();
+
+    public static class BiomeConfig implements Serializable {
+        private static final long serialVersionUID = 1L;
+        public boolean enabled = false;
+        public int x = 8;
+        public int y = 138;
+        public float scale = 1.0f;
+    }
+
+    public ItemCounterConfig itemCounter = new ItemCounterConfig();
+
+    public static class ItemCounterConfig implements Serializable {
+        private static final long serialVersionUID = 1L;
+        public boolean enabled = false;
+        public int x = 8;
+        public int y = 260;
+        public float scale = 1.0f;
+        public boolean showArrows = true;
+        public boolean showPearls = true;
+        public boolean showTotems = true;
+    }
+
+    public BlockOutlineConfig blockOutline = new BlockOutlineConfig();
+
+    public static class BlockOutlineConfig implements Serializable {
+        private static final long serialVersionUID = 1L;
+        public boolean enabled = true;
+        public int color = 0xD8DFE8;
+        public float opacity = 0.45f;
+        public float width = 1.85f;
+        public int fadeMs = 280;
+    }
+
+    public List<String> favoriteModules = new ArrayList<>();
 }

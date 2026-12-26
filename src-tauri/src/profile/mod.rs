@@ -78,7 +78,7 @@ fn save_registry(registry: &StoredRegistry) -> Result<(), String> {
     Ok(())
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn list_profiles() -> Result<ProfileRegistryResponse, String> {
     let registry = read_registry()?;
     let active_id = registry.active_profile_id.clone();
@@ -101,7 +101,7 @@ pub fn list_profiles() -> Result<ProfileRegistryResponse, String> {
     })
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn create_profile(name: String, theme: Option<String>) -> Result<ProfileMetadata, String> {
     let trimmed_name = name.trim();
     if trimmed_name.is_empty() {
@@ -152,7 +152,7 @@ pub fn create_profile(name: String, theme: Option<String>) -> Result<ProfileMeta
     })
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn switch_profile(profile_id: String) -> Result<ProfileMetadata, String> {
     let mut registry = read_registry()?;
 
@@ -182,7 +182,7 @@ pub fn switch_profile(profile_id: String) -> Result<ProfileMetadata, String> {
     })
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn rename_profile(profile_id: String, new_name: String) -> Result<ProfileMetadata, String> {
     let trimmed = new_name.trim();
     if trimmed.is_empty() {
@@ -216,7 +216,7 @@ pub fn rename_profile(profile_id: String, new_name: String) -> Result<ProfileMet
     })
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn delete_profile(profile_id: String) -> Result<ProfileRegistryResponse, String> {
     let mut registry = read_registry()?;
 
@@ -254,7 +254,7 @@ pub fn delete_profile(profile_id: String) -> Result<ProfileRegistryResponse, Str
     list_profiles()
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn export_profile(profile_id: String, export_path: String) -> Result<String, String> {
     let registry = read_registry()?;
     let profile = registry.profiles.iter().find(|p| p.id == profile_id)
@@ -335,7 +335,7 @@ pub fn export_profile(profile_id: String, export_path: String) -> Result<String,
     Ok(format!("Profile successfully exported to {}", export_path))
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn import_profile(import_path: String) -> Result<ProfileMetadata, String> {
     let file = fs::File::open(&import_path)
         .map_err(|e| format!("Failed to open import file: {}", e))?;

@@ -9,7 +9,9 @@ pub mod crash;
 use std::fs;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
-use tauri::{AppHandle, Emitter};
+use crate::AppHandle;
+#[cfg(feature = "tauri-app")]
+use tauri::Emitter;
 
 use crate::paths::FluxPaths;
 use crate::instance::InstanceConfig;
@@ -390,7 +392,7 @@ pub async fn ensure_instance_ready(app: &AppHandle, instance_id: &str) -> Result
     Ok(())
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub async fn launch_instance(app: AppHandle, instance_id: String) -> Result<u32, String> {
     emit_progress(&app, &instance_id, "resolving_instance", "Loading instance configuration...", Some(0.05));
 
@@ -784,41 +786,41 @@ pub fn format_uuid_with_hyphens(raw: &str) -> String {
     }
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn kill_instance(instance_id: String) -> Result<(), String> {
     ProcessManager::kill_instance(&instance_id)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn is_instance_running(instance_id: String) -> bool {
     ProcessManager::is_instance_running(&instance_id)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn launch_get_latest_log(instance_id: String) -> Result<Vec<String>, String> {
     let instance_dir = FluxPaths::instances().join(instance_id);
     Ok(ProcessManager::read_latest_log(&instance_dir))
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn launch_list_crash_reports(instance_id: String) -> Result<Vec<crash::CrashReportInfo>, String> {
     let instance_dir = FluxPaths::instances().join(instance_id);
     Ok(crash::CrashManager::list_crash_reports(&instance_dir))
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn launch_read_crash_report(instance_id: String, filename: String) -> Result<String, String> {
     let instance_dir = FluxPaths::instances().join(instance_id);
     crash::CrashManager::read_crash_report(&instance_dir, &filename)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn launch_get_latest_crash_report(instance_id: String) -> Result<Option<crash::CrashReportInfo>, String> {
     let instance_dir = FluxPaths::instances().join(instance_id);
     Ok(crash::CrashManager::get_latest_crash_report(&instance_dir))
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn launch_open_crash_reports_dir(instance_id: String) -> Result<(), String> {
     let instance_dir = FluxPaths::instances().join(instance_id);
     crash::CrashManager::open_crash_reports_dir(&instance_dir)
@@ -835,20 +837,15 @@ async fn sync_companion_mod_ota(
 ) {
     use sha2::{Digest, Sha256};
 
-    if mod_filename == "moonmod.jar" {
-        const WORKER_BASE: &str = match option_env!("MOON_UPDATE_URL") {
-            Some(v) => v,
-            None => "",
-        };
-        const UPDATE_TOKEN: &str = match option_env!("MOON_UPDATE_TOKEN") {
-            Some(v) => v,
-            None => "",
-        };
-        if WORKER_BASE.is_empty() {
-            let _ = (cached_mod, bundled_bytes);
-            return;
-        }
-
+    const WORKER_BASE: &str = match option_env!("MOON_UPDATE_URL") {
+        Some(v) => v,
+        None => "",
+    };
+    const UPDATE_TOKEN: &str = match option_env!("MOON_UPDATE_TOKEN") {
+        Some(v) => v,
+        None => "",
+    };
+    if !WORKER_BASE.is_empty() {
         let client = reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(5))
             .build()
@@ -867,75 +864,93 @@ async fn sync_companion_mod_ota(
                             .get("version")
                             .and_then(|v| v.as_str())
                             .unwrap_or("");
-                        // Only apply OTA mod updates when the remote manifest matches or is newer than this launcher's bundled version.
+                        // Only apply OTA mod updates when the remote manifest matches this launcher's bundled version.
                         if remote_ver == env!("CARGO_PKG_VERSION") {
-                        let remote_sha = manifest
-                            .get("mod_sha256")
-                            .and_then(|v| v.as_str())
-                            .map(|s| s.trim().to_ascii_lowercase())
-                            .filter(|s| s.len() == 64);
-
-                        if let Some(expected_sha) = remote_sha {
-                            let local_sha = fs::read(cached_mod)
-                                .ok()
-                                .map(|b| format!("{:x}", Sha256::digest(&b)));
-
-                            if local_sha.as_deref() == Some(expected_sha.as_str()) {
-                                return;
-                            }
-
-                            emit_progress(
-                                app,
-                                instance_id,
-                                "updating_fluxmod",
-                                "Updating Moon Client companion mod (OTA)...",
-                                Some(0.80),
-                            );
-
-                            let mod_path = manifest
-                                .get("mod_url")
+                            let mod_entry = manifest
+                                .get("mods")
+                                .and_then(|m| m.get(mod_filename));
+                            let remote_sha = mod_entry
+                                .and_then(|e| e.get("sha256"))
                                 .and_then(|v| v.as_str())
-                                .unwrap_or("/moonmod.jar");
-                            let download_url = if mod_path.starts_with("http") {
-                                format!("{}?v={}", mod_path, expected_sha)
-                            } else {
-                                format!(
-                                    "{}/{}?v={}",
-                                    WORKER_BASE,
-                                    mod_path.trim_start_matches('/'),
-                                    expected_sha
-                                )
-                            };
+                                .or_else(|| {
+                                    if mod_filename == "moonmod.jar" {
+                                        manifest.get("mod_sha256").and_then(|v| v.as_str())
+                                    } else {
+                                        None
+                                    }
+                                })
+                                .map(|s| s.trim().to_ascii_lowercase())
+                                .filter(|s| s.len() == 64);
 
-                            if let Ok(dl_client) = reqwest::Client::builder()
-                                .timeout(std::time::Duration::from_secs(25))
-                                .build()
-                            {
-                                if let Ok(mod_res) = dl_client
-                                    .get(&download_url)
-                                    .header("X-Flux-Token", UPDATE_TOKEN)
-                                    .send()
-                                    .await
+                            if let Some(expected_sha) = remote_sha {
+                                let local_sha = fs::read(cached_mod)
+                                    .ok()
+                                    .map(|b| format!("{:x}", Sha256::digest(&b)));
+
+                                if local_sha.as_deref() == Some(expected_sha.as_str()) {
+                                    return;
+                                }
+
+                                emit_progress(
+                                    app,
+                                    instance_id,
+                                    "updating_fluxmod",
+                                    "Updating Moon Client companion mod (OTA)...",
+                                    Some(0.80),
+                                );
+
+                                let default_url = format!("/{}", mod_filename);
+                                let mod_path = mod_entry
+                                    .and_then(|e| e.get("url"))
+                                    .and_then(|v| v.as_str())
+                                    .or_else(|| {
+                                        if mod_filename == "moonmod.jar" {
+                                            manifest.get("mod_url").and_then(|v| v.as_str())
+                                        } else {
+                                            None
+                                        }
+                                    })
+                                    .unwrap_or(default_url.as_str());
+                                let download_url = if mod_path.starts_with("http") {
+                                    format!("{}?v={}", mod_path, expected_sha)
+                                } else {
+                                    format!(
+                                        "{}/{}?v={}",
+                                        WORKER_BASE,
+                                        mod_path.trim_start_matches('/'),
+                                        expected_sha
+                                    )
+                                };
+
+                                if let Ok(dl_client) = reqwest::Client::builder()
+                                    .timeout(std::time::Duration::from_secs(25))
+                                    .build()
                                 {
-                                    if mod_res.status().is_success() {
-                                        if let Ok(bytes) = mod_res.bytes().await {
-                                            let actual_sha = format!("{:x}", Sha256::digest(&bytes));
-                                            if actual_sha == expected_sha && bytes.len() > 1024 {
-                                                let tmp_path = cached_mod.with_extension("jar.tmp");
-                                                if fs::write(&tmp_path, &bytes).is_ok() {
-                                                    let _ = fs::remove_file(cached_mod);
-                                                    if fs::rename(&tmp_path, cached_mod).is_ok() {
-                                                        return;
+                                    if let Ok(mod_res) = dl_client
+                                        .get(&download_url)
+                                        .header("X-Flux-Token", UPDATE_TOKEN)
+                                        .send()
+                                        .await
+                                    {
+                                        if mod_res.status().is_success() {
+                                            if let Ok(bytes) = mod_res.bytes().await {
+                                                let actual_sha = format!("{:x}", Sha256::digest(&bytes));
+                                                if actual_sha == expected_sha && bytes.len() > 1024 {
+                                                    let tmp_path = cached_mod.with_extension("jar.tmp");
+                                                    if fs::write(&tmp_path, &bytes).is_ok() {
+                                                        let _ = fs::remove_file(cached_mod);
+                                                        if fs::rename(&tmp_path, cached_mod).is_ok() {
+                                                            return;
+                                                        }
                                                     }
+                                                    let _ = fs::write(cached_mod, &bytes);
+                                                    return;
                                                 }
-                                                let _ = fs::write(cached_mod, &bytes);
-                                                return;
                                             }
                                         }
                                     }
                                 }
                             }
-                        }
                         }
                     }
                 }

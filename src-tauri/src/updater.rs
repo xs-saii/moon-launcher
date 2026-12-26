@@ -1,7 +1,9 @@
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::process::Command;
-use tauri::{AppHandle, Emitter};
+use crate::AppHandle;
+#[cfg(feature = "tauri-app")]
+use tauri::Emitter;
 
 const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 const R2_UPDATE_URL: &str = match option_env!("MOON_UPDATE_URL") {
@@ -72,7 +74,7 @@ fn is_newer_version(latest: &str, current: &str) -> bool {
     l > c
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub async fn check_for_launcher_updates() -> Result<UpdateInfo, String> {
     if option_env!("MOON_OFFLINE_BUILD") == Some("1") {
         return Ok(UpdateInfo {
@@ -181,7 +183,7 @@ pub async fn check_for_launcher_updates() -> Result<UpdateInfo, String> {
     })
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub async fn download_and_install_nsis_update(
     app: AppHandle,
     download_url: String,

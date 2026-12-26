@@ -42,6 +42,7 @@ public class FluxModClient implements ClientModInitializer {
         com.fluxlauncher.mod.util.FluxSoundManager.init();
         com.fluxlauncher.mod.music.FluxMusicManager.init();
         com.fluxlauncher.mod.feature.hiteffects.HitEffectsManager.init();
+        com.fluxlauncher.mod.feature.CombatStatsManager.init();
 
         // 2. Register keybindings
         FluxKeyBinds.init();
@@ -64,6 +65,11 @@ public class FluxModClient implements ClientModInitializer {
             }
             com.fluxlauncher.mod.feature.MotionBlurManager.tick();
             com.fluxlauncher.mod.feature.hiteffects.HitEffectsManager.tick(client);
+            com.fluxlauncher.mod.feature.ElytraEffectsManager.tick(client);
+            com.fluxlauncher.mod.vector.FluxVectorNotch.tick(client);
+            com.fluxlauncher.mod.feature.FluxDiscordRpc.tick(client);
+            com.fluxlauncher.mod.feature.CombatStatsManager.tick(client);
+            com.fluxlauncher.mod.worldhost.MoonWorldHostManager.tick(client);
 
             // Overlay cursor synchronization
             com.fluxlauncher.mod.vector.FluxVectorOverlay.tick(client);
@@ -94,6 +100,7 @@ public class FluxModClient implements ClientModInitializer {
 
         // 4. Register client stopping event to release Dear ImGui & Music resources
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            com.fluxlauncher.mod.feature.FluxDiscordRpc.shutdown();
             com.fluxlauncher.mod.music.FluxMusicManager.stop();
             com.fluxlauncher.mod.vector.FluxImGuiEngine.dispose();
         });

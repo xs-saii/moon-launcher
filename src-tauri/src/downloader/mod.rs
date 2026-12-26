@@ -7,15 +7,15 @@ pub use engine::{DownloadEngine, DownloadTask, DownloadProgress};
 pub use verify::verify_file_hash;
 pub use cache::CacheManager;
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub async fn verify_file(path: String, hash: String) -> Result<bool, String> {
     let p = PathBuf::from(path);
     Ok(verify_file_hash(&p, &hash))
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub async fn download_single_file(
-    app: tauri::AppHandle,
+    app: crate::AppHandle,
     url: String,
     destination: String,
     sha1: Option<String>,
@@ -33,9 +33,9 @@ pub async fn download_single_file(
     engine.download_batch(vec![task], Some(app)).await
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub async fn download_batch_files(
-    app: tauri::AppHandle,
+    app: crate::AppHandle,
     tasks: Vec<DownloadTask>,
 ) -> Result<(), String> {
     let engine = DownloadEngine::new(16);

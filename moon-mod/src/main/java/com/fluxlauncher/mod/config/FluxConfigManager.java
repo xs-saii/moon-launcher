@@ -61,6 +61,17 @@ public class FluxConfigManager {
             if (loaded == null) {
                 throw new IllegalStateException("Deserialized config was null");
             }
+            if (loaded.notch == null) loaded.notch = new FluxConfig.NotchConfig();
+            if (loaded.zoom == null) loaded.zoom = new FluxConfig.ZoomConfig();
+            if (loaded.elytraEffects == null) loaded.elytraEffects = new FluxConfig.ElytraEffectsConfig();
+            if (loaded.toasts == null) loaded.toasts = new FluxConfig.ToastConfig();
+            if (loaded.combo == null) loaded.combo = new FluxConfig.ComboConfig();
+            if (loaded.reach == null) loaded.reach = new FluxConfig.ReachConfig();
+            if (loaded.bps == null) loaded.bps = new FluxConfig.BpsConfig();
+            if (loaded.biome == null) loaded.biome = new FluxConfig.BiomeConfig();
+            if (loaded.itemCounter == null) loaded.itemCounter = new FluxConfig.ItemCounterConfig();
+            if (loaded.blockOutline == null) loaded.blockOutline = new FluxConfig.BlockOutlineConfig();
+            if (loaded.favoriteModules == null) loaded.favoriteModules = new java.util.ArrayList<>();
             currentConfig = loaded;
             com.fluxlauncher.mod.theme.FluxTheme.applyTheme(currentConfig.getThemeEnum());
             LOGGER.info("Successfully loaded fluxmod.json config (theme: {}).", currentConfig.theme);

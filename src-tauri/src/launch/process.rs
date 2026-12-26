@@ -5,7 +5,9 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 use std::sync::{Mutex, OnceLock};
 use std::thread;
-use tauri::{AppHandle, Emitter, Manager};
+use crate::AppHandle;
+#[cfg(feature = "tauri-app")]
+use tauri::{Emitter, Manager};
 
 use super::types::{GameExitEvent, GameLogEvent};
 
@@ -99,9 +101,12 @@ impl ProcessManager {
                     );
 
                     // Once the game window is actually visible to the user on screen, hide launcher
+                    #[cfg(feature = "tauri-app")]
                     if let Some(window) = app_win.get_webview_window("main") {
                         let _ = window.hide();
                     }
+                    #[cfg(not(feature = "tauri-app"))]
+                    let _ = app_win.emit("launcher-window-minimize", serde_json::json!({}));
 
                     #[cfg(target_os = "windows")]
                     win32::compact_memory();
@@ -121,9 +126,12 @@ impl ProcessManager {
                         }),
                     );
 
+                    #[cfg(feature = "tauri-app")]
                     if let Some(window) = app_win.get_webview_window("main") {
                         let _ = window.hide();
                     }
+                    #[cfg(not(feature = "tauri-app"))]
+                    let _ = app_win.emit("launcher-window-minimize", serde_json::json!({}));
 
                     // Keep polling briefly to bring Minecraft window to foreground when it renders
                     for _ in 0..80 {
@@ -241,10 +249,18 @@ impl ProcessManager {
             }
 
             // Restore and focus launcher window when Minecraft process exits or closes
+            #[cfg(feature = "tauri-app")]
             if let Some(window) = app_exit.get_webview_window("main") {
                 let _ = window.show();
                 let _ = window.unminimize();
                 let _ = window.set_focus();
+            }
+            #[cfg(not(feature = "tauri-app"))]
+            let _ = app_exit.emit("launcher-window-restore", serde_json::json!({}));
+
+            #[cfg(target_os = "windows")]
+            if let Some(hwnd) = win32::find_launcher_window(std::process::id()) {
+                win32::focus_window(hwnd);
             }
 
             #[cfg(target_os = "windows")]
@@ -553,6 +569,29 @@ pub mod win32 {
 
     pub fn is_window_visible_for_pid(target_pid: u32) -> bool {
         find_game_window(target_pid).is_some()
+    }
+
+    unsafe extern "system" fn enum_launcher_callback(hwnd: HWND, lparam: LPARAM) -> BOOL {
+        let state = &mut *(lparam as *mut SearchState);
+        let mut proc_id: u32 = 0;
+        GetWindowThreadProcessId(hwnd, &mut proc_id);
+        if proc_id == state.target_pid {
+            // Match the top-level launcher window even when minimized (where GetWindowRect is ~160x28)
+            state.found_hwnd = Some(hwnd);
+            return 0;
+        }
+        1
+    }
+
+    pub fn find_launcher_window(target_pid: u32) -> Option<HWND> {
+        let mut state = SearchState {
+            target_pid,
+            found_hwnd: None,
+        };
+        unsafe {
+            EnumWindows(Some(enum_launcher_callback), &mut state as *mut _ as LPARAM);
+        }
+        state.found_hwnd
     }
 
     pub fn focus_window(hwnd: HWND) {

@@ -19,6 +19,7 @@ public class FluxKeyBinds {
     public static KeyBinding musicPlayPauseKey;
     public static KeyBinding musicNextKey;
     public static KeyBinding inspectKey;
+    public static KeyBinding notchKey;
 
     public static void init() {
         InputUtil.Key initialMenuKey = InputUtil.Type.KEYSYM.createFromCode(GLFW.GLFW_KEY_RIGHT_SHIFT);
@@ -82,6 +83,13 @@ public class FluxKeyBinds {
                 "key.fluxmod.inspect",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_H,
+                CATEGORY
+        ));
+
+        notchKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.fluxmod.notch",
+                InputUtil.Type.KEYSYM,
+                GLFW.GLFW_KEY_N,
                 CATEGORY
         ));
     }

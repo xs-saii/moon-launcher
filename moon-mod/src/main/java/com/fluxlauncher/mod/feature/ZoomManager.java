@@ -37,7 +37,9 @@ public class ZoomManager {
             targetZoom = MathHelper.clamp(base + scrollZoomFactor, 1.5f, 25.0f);
         } else {
             targetZoom = 1.0f;
-            scrollZoomFactor = 0.0f; // Reset scroll offset upon release
+            if (!cfg.zoom.rememberLastZoom) {
+                scrollZoomFactor = 0.0f; // Reset scroll offset upon release
+            }
         }
     }
 
@@ -52,12 +54,13 @@ public class ZoomManager {
         }
 
         if (isHoldingZoomKey() && cfg.zoom.scrollZoom) {
+            float step = MathHelper.clamp(cfg.zoom.scrollSensitivity, 0.25f, 4.0f);
             if (vertical > 0) {
                 // Scroll Up: Zoom In deeper
-                scrollZoomFactor = Math.min(18.0f, scrollZoomFactor + 1.0f);
+                scrollZoomFactor = Math.min(18.0f, scrollZoomFactor + step);
             } else if (vertical < 0) {
                 // Scroll Down: Zoom Out wider
-                scrollZoomFactor = Math.max(-(cfg.zoom.zoomFactor - 1.5f), scrollZoomFactor - 1.0f);
+                scrollZoomFactor = Math.max(-(cfg.zoom.zoomFactor - 1.5f), scrollZoomFactor - step);
             }
             float base = Math.max(1.5f, cfg.zoom.zoomFactor);
             targetZoom = MathHelper.clamp(base + scrollZoomFactor, 1.5f, 25.0f);

@@ -37,6 +37,11 @@ dependencies {
     // Pure-Java MP3 Decoder (zero external ffmpeg required for Audius & local MP3)
     shade "javazoom:jlayer:1.0.1"
 
+    // Built-in e4mc (MIT) QUIC relay client for zero-port-forward World Hosting
+    shade("io.netty.incubator:netty-incubator-codec-classes-quic:0.0.72.Final") { transitive = false }
+    shade("io.netty.incubator:netty-incubator-codec-native-quic:0.0.72.Final:windows-x86_64") { transitive = false }
+    shade("io.netty.incubator:netty-incubator-codec-native-quic:0.0.72.Final:linux-x86_64") { transitive = false }
+
     // Shared Flux Core
     shade project(':flux-core')
 

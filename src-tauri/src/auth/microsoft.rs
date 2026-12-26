@@ -45,12 +45,12 @@ impl MicrosoftAuth {
         Client::builder()
             .timeout(std::time::Duration::from_secs(20))
             .local_address(std::net::IpAddr::V4(std::net::Ipv4Addr::new(0, 0, 0, 0)))
-            .user_agent("FluxLauncher/0.1.0")
+            .user_agent(concat!("MoonLauncher/", env!("CARGO_PKG_VERSION")))
             .build()
             .unwrap_or_else(|_| {
                 Client::builder()
                     .timeout(std::time::Duration::from_secs(20))
-                    .user_agent("FluxLauncher/0.1.0")
+                    .user_agent(concat!("MoonLauncher/", env!("CARGO_PKG_VERSION")))
                     .build()
                     .unwrap_or_else(|_| Client::new())
             })
@@ -120,7 +120,7 @@ impl MicrosoftAuth {
 
         if let Some(err) = token_data.error {
             return match err.as_str() {
-                "authorization_pending" => Err("PENDING: Waiting for authorization in browser".to_string()),
+                "authorization_pending" | "slow_down" => Err("PENDING: Waiting for authorization in browser".to_string()),
                 "authorization_declined" => Err("Authorization was declined by the user".to_string()),
                 "expired_token" => Err("Device code has expired. Please try again.".to_string()),
                 _ => Err(token_data.error_description.unwrap_or(err)),
@@ -260,7 +260,7 @@ impl MicrosoftAuth {
         let mc_token = mc_data.access_token;
         let expires_at = SystemTime::now()
             .duration_since(UNIX_EPOCH)
-            .unwrap()
+            .unwrap_or_default()
             .as_secs()
             + mc_data.expires_in;
 

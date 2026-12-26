@@ -3,6 +3,7 @@ package com.fluxlauncher.mod.music;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL21;
 import org.lwjgl.opengl.GL30;
@@ -157,11 +158,13 @@ public final class FluxMusicThumbnailCache {
                 return 0;
             }
 
+            int prevActiveTex = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
             int prevUnpackBuf = GL11.glGetInteger(GL21.GL_PIXEL_UNPACK_BUFFER_BINDING);
             int prevRowLen = GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH);
             int prevSkipRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS);
             int prevSkipPixels = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS);
             int prevAlign = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
+            GL13.glActiveTexture(GL13.GL_TEXTURE0);
             int prevTex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
 
             int texId = GL11.glGenTextures();
@@ -190,6 +193,7 @@ public final class FluxMusicThumbnailCache {
                 if (prevUnpackBuf != 0) {
                     GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, prevUnpackBuf);
                 }
+                GL13.glActiveTexture(prevActiveTex);
                 STBImage.stbi_image_free(pixels);
             }
             return texId;

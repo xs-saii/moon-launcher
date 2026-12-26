@@ -44,7 +44,9 @@ public abstract class AbstractClientPlayerEntityMixin {
 
         AssetInfo.TextureAsset body = customSkin != null ? customSkin.body() : orig.body();
         AssetInfo.TextureAsset cape = capeId != null ? new AssetInfo.SkinAssetInfo(capeId, null) : orig.cape();
-        AssetInfo.TextureAsset elytra = capeId != null ? new AssetInfo.SkinAssetInfo(capeId, null) : orig.elytra();
+        AssetInfo.TextureAsset elytra = orig.elytra() != null
+                ? orig.elytra()
+                : new AssetInfo.SkinAssetInfo(Identifier.ofVanilla("textures/entity/equipment/wings/elytra.png"), null);
         var model = customSkin != null ? customSkin.model() : orig.model();
 
         cir.setReturnValue(new SkinTextures(body, cape, elytra, model, orig.secure()));

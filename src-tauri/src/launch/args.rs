@@ -49,24 +49,22 @@ impl ArgumentBuilder {
             final_args.push("--add-modules=jdk.incubator.vector".to_string());
         }
 
-        // 2. Balanced Low-Pause JVM & GC Flags (avoids constant concurrent marking / high idle CPU)
+        // 2. Balanced Low-Pause JVM & GC Flags (optimized for 1% lows & stability)
         let mut default_perf_flags = vec![
             "-XX:+UseG1GC".to_string(),
-            "-XX:MaxGCPauseMillis=35".to_string(),
+            "-XX:MaxGCPauseMillis=25".to_string(),
             "-XX:+UnlockExperimentalVMOptions".to_string(),
             "-XX:G1NewSizePercent=20".to_string(),
             "-XX:G1MaxNewSizePercent=40".to_string(),
             "-XX:G1ReservePercent=15".to_string(),
             "-XX:G1HeapWastePercent=5".to_string(),
             "-XX:G1MixedGCCountTarget=4".to_string(),
-            "-XX:InitiatingHeapOccupancyPercent=40".to_string(),
+            "-XX:InitiatingHeapOccupancyPercent=35".to_string(),
             "-XX:SurvivorRatio=32".to_string(),
-            "-XX:MaxTenuringThreshold=1".to_string(),
             "-XX:+ParallelRefProcEnabled".to_string(),
             "-XX:+PerfDisableSharedMem".to_string(),
             "-XX:+DisableExplicitGC".to_string(),
             "-XX:+TieredCompilation".to_string(),
-            "-Xverify:none".to_string(),
             "-Dsun.rmi.dgc.server.gcInterval=2147483646".to_string(),
             "-Dsun.misc.URLClassPath.disableJarChecking=true".to_string(),
             "-Dfabric.dnd=false".to_string(),
@@ -122,17 +120,14 @@ impl ArgumentBuilder {
             }
         }
 
-        // Mandatory compiler & classloader accelerator flags (always applied)
+        // Mandatory compiler & classloader accelerator flags (fast launch + stable 1% lows)
         let always_applied_perf_flags = [
             "-XX:+UnlockExperimentalVMOptions",
             "-XX:+TieredCompilation",
             "-XX:CICompilerCount=4",
-            "-XX:+AlwaysPreTouch",
-            "-Xverify:none",
             "-XX:+PerfDisableSharedMem",
             "-XX:+UseCompressedOops",
             "-XX:+UseCompressedClassPointers",
-            "-XX:+UseStringDeduplication",
             "-XX:+OptimizeStringConcat",
             "-Dsun.misc.URLClassPath.disableJarChecking=true",
             "-Dfabric.dnd=false",

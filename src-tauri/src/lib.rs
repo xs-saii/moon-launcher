@@ -1,3 +1,4 @@
+pub mod events;
 pub mod paths;
 pub mod downloader;
 pub mod java;
@@ -10,25 +11,38 @@ pub mod settings;
 pub mod profile;
 pub mod updater;
 
+#[cfg(feature = "native-ui")]
+pub mod ui;
+
+#[cfg(feature = "tauri-app")]
+pub use tauri::AppHandle;
+#[cfg(not(feature = "tauri-app"))]
+pub type AppHandle = crate::events::EventBus;
+
 use paths::FluxPaths;
+#[cfg(feature = "tauri-app")]
 use tauri::Manager;
 
+#[cfg(feature = "tauri-app")]
 #[tauri::command]
 fn window_show(window: tauri::Window) {
     let _ = window.show();
     let _ = window.set_focus();
 }
 
+#[cfg(feature = "tauri-app")]
 #[tauri::command]
 fn window_start_dragging(window: tauri::Window) {
     let _ = window.start_dragging();
 }
 
+#[cfg(feature = "tauri-app")]
 #[tauri::command]
 fn window_minimize(window: tauri::Window) {
     let _ = window.minimize();
 }
 
+#[cfg(feature = "tauri-app")]
 #[tauri::command]
 fn window_toggle_maximize(window: tauri::Window) {
     if window.is_maximized().unwrap_or(false) {
@@ -38,14 +52,15 @@ fn window_toggle_maximize(window: tauri::Window) {
     }
 }
 
+#[cfg(feature = "tauri-app")]
 #[tauri::command]
 fn window_close(window: tauri::Window) {
     let _ = window.close();
     std::process::exit(0);
 }
 
-#[tauri::command]
-fn get_system_info() -> Result<serde_json::Value, String> {
+#[cfg_attr(feature = "tauri-app", tauri::command)]
+pub fn get_system_info() -> Result<serde_json::Value, String> {
     use sysinfo::{System, Pid};
     let mut sys = System::new_all();
     sys.refresh_all();
@@ -73,6 +88,15 @@ fn get_system_info() -> Result<serde_json::Value, String> {
     }))
 }
 
+#[cfg(all(feature = "native-ui", not(feature = "tauri-app")))]
+pub fn run() {
+    if let Err(e) = FluxPaths::ensure_all_dirs() {
+        eprintln!("Warning: Failed to initialize Flux directory layout: {}", e);
+    }
+    ui::run();
+}
+
+#[cfg(feature = "tauri-app")]
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Ensure all directories exist on startup

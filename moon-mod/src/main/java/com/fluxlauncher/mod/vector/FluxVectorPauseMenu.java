@@ -129,17 +129,27 @@ public final class FluxVectorPauseMenu {
         float savedFontScale = hudFontScale;
         hudFontScale = uiScale;
         try {
+            boolean whOpen = FluxVectorWorldHost.isOpen();
+            float effMx = whOpen ? -9999f : mx;
+            float effMy = whOpen ? -9999f : my;
+
             // 2. Top-Left Player & World Info Chip (Avatar + Username + Status)
-            renderUserChip(mc, mx, my, dt, uiScale);
+            renderUserChip(mc, effMx, effMy, dt, uiScale);
+            if (mc.isInSingleplayer()) {
+                FluxVectorWorldHost.renderTriggerPill(24f * uiScale, 70f * uiScale, 32f * uiScale, effMx, effMy, dt, uiScale, true);
+            }
 
             // 3. Top-Right Quick Utility Dock (Edit HUD, Flux Settings, Options)
-            renderTopRightDock(mc, mx, my, dt, fbW, uiScale);
+            renderTopRightDock(mc, effMx, effMy, dt, fbW, uiScale);
 
             // 4. Centered Flux Crescent Emblem & Header
             renderBranding(centerX, centerY, uiScale);
 
             // 5. Center Action Buttons (Back to Game, Flux Settings, Options & Edit HUD, Quit)
-            renderCenterButtons(mc, mx, my, dt, centerX, centerY, fbW, fbH, uiScale);
+            renderCenterButtons(mc, effMx, effMy, dt, centerX, centerY, fbW, fbH, uiScale);
+
+            // 6. Built-in World Host Modal
+            FluxVectorWorldHost.renderModal(dt, fbW, fbH, mx, my, uiScale);
         } finally {
             hudFontScale = savedFontScale;
             animPivotX = -1f;
@@ -357,8 +367,8 @@ public final class FluxVectorPauseMenu {
         FluxVectorMainMenu.drawTagIcon(blX + 6f * uiScale, blY + 5f * uiScale, 10f * uiScale, COLOR_TEXT_SECONDARY);
         text("Minecraft 1.21.11  |  Fabric", blX + 16f * uiScale, blY, 4, COLOR_TEXT_SECONDARY);
 
-        // Bottom-Right: Crescent Icon + "Moon Client v3.1.0"
-        String brText = "Moon Client  v3.1.0";
+        // Bottom-Right: Crescent Icon + "Moon Client v3.2.0"
+        String brText = "Moon Client  v3.2.0";
         float[] brSz = textSize(brText, 4);
         float brX = fbW - 24f * uiScale - brSz[0] - 18f * uiScale;
         float brY = fbH - 24f * uiScale;

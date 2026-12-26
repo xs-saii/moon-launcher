@@ -202,7 +202,8 @@ public final class FluxVectorDashboard {
                 FluxKeyBinds.freelookKey,
                 FluxKeyBinds.toggleSprintKey,
                 FluxKeyBinds.toggleSneakKey,
-                FluxKeyBinds.inspectKey
+                FluxKeyBinds.inspectKey,
+                FluxKeyBinds.notchKey
         };
     }
 
@@ -268,13 +269,33 @@ public final class FluxVectorDashboard {
                 Identifier.of("fluxmod", "textures/gui/icons/icon_ping.png"),
                 () -> cfg.ping.enabled, v -> { cfg.ping.enabled = v; FluxConfigManager.save(); }));
 
-        ALL_MODS.add(new ModItem("clock", "Clock HUD", "Real-World & In-Game Time", 4,
+        ALL_MODS.add(new ModItem("clock", "Notch", "Dynamic Island, Clock & Alerts", 4,
                 Identifier.of("fluxmod", "textures/gui/icons/icon_clock.png"),
-                () -> cfg.clock.enabled, v -> { cfg.clock.enabled = v; FluxConfigManager.save(); }));
+                () -> cfg.notch.enabled, v -> { cfg.notch.enabled = v; FluxConfigManager.save(); }));
 
         ALL_MODS.add(new ModItem("potionEffects", "Potion Effects", "Active Status Effect Timers", 4,
                 Identifier.of("fluxmod", "textures/gui/icons/icon_potion.png"),
                 () -> cfg.potionEffects.enabled, v -> { cfg.potionEffects.enabled = v; FluxConfigManager.save(); }));
+
+        ALL_MODS.add(new ModItem("combo", "Combo Counter", "Live Hit Combo Tracker", 4,
+                Identifier.of("fluxmod", "textures/gui/icons/icon_cps.png"),
+                () -> cfg.combo.enabled, v -> { cfg.combo.enabled = v; FluxConfigManager.save(); }));
+
+        ALL_MODS.add(new ModItem("reach", "Reach Display", "Last Melee Hit Distance", 4,
+                Identifier.of("fluxmod", "textures/gui/icons/icon_crosshair.png"),
+                () -> cfg.reach.enabled, v -> { cfg.reach.enabled = v; FluxConfigManager.save(); }));
+
+        ALL_MODS.add(new ModItem("bps", "Speed Meter", "Live Movement Speed (BPS)", 4,
+                Identifier.of("fluxmod", "textures/gui/icons/icon_fps.png"),
+                () -> cfg.bps.enabled, v -> { cfg.bps.enabled = v; FluxConfigManager.save(); }));
+
+        ALL_MODS.add(new ModItem("biome", "Biome Badge", "Current Biome Indicator", 4,
+                Identifier.of("fluxmod", "textures/gui/icons/icon_coords.png"),
+                () -> cfg.biome.enabled, v -> { cfg.biome.enabled = v; FluxConfigManager.save(); }));
+
+        ALL_MODS.add(new ModItem("itemCounter", "Item Counter", "Arrows, Pearls & Totems", 4,
+                Identifier.of("fluxmod", "textures/gui/icons/icon_armor.png"),
+                () -> cfg.itemCounter.enabled, v -> { cfg.itemCounter.enabled = v; FluxConfigManager.save(); }));
 
         // Category 2: Performance
         ALL_MODS.add(new ModItem("perfGraph", "Perf Graph", "Real-time Frame-Time Graph", 2,
@@ -289,6 +310,10 @@ public final class FluxVectorDashboard {
         ALL_MODS.add(new ModItem("hitEffects", "Hit Effects", "Stylized Slash & Impact Particles", 3,
                 Identifier.of("fluxmod", "textures/gui/icons/icon_animations.png"),
                 () -> cfg.hitEffects.enabled, v -> { cfg.hitEffects.enabled = v; FluxConfigManager.save(); }));
+
+        ALL_MODS.add(new ModItem("elytraEffects", "Elytra Effects", "Wingtip Contrails & Glow Particles", 3,
+                Identifier.of("fluxmod", "textures/gui/icons/icon_motionblur.png"),
+                () -> cfg.elytraEffects.enabled, v -> { cfg.elytraEffects.enabled = v; FluxConfigManager.save(); }));
 
         ALL_MODS.add(new ModItem("motionblur", "Motion Blur", "Photorealistic Shutter Dilation", 3,
                 Identifier.of("fluxmod", "textures/gui/icons/icon_motionblur.png"),
@@ -313,6 +338,10 @@ public final class FluxVectorDashboard {
         ALL_MODS.add(new ModItem("betterGrass", "Better Grass", "Clean Block Texture Sides", 3,
                 Identifier.of("fluxmod", "textures/gui/icons/icon_block.png"),
                 () -> cfg.betterGrass.enabled, v -> { cfg.betterGrass.enabled = v; FluxConfigManager.save(); }));
+
+        ALL_MODS.add(new ModItem("blockOutline", "Block Outline", "Smooth Animated Selection Box", 3,
+                Identifier.of("fluxmod", "textures/gui/icons/icon_block.png"),
+                () -> cfg.blockOutline.enabled, v -> { cfg.blockOutline.enabled = v; FluxConfigManager.save(); }));
 
         ALL_MODS.add(new ModItem("smoothhud", "Smooth HUD", "Fluid Hotbar & Inventory Scroll", 3,
                 Identifier.of("fluxmod", "textures/gui/icons/icon_scoreboard.png"),
@@ -347,6 +376,25 @@ public final class FluxVectorDashboard {
         ALL_MODS.add(new ModItem("sessionStats", "Session Stats", "Live Playtime & K/D Tracker", 5,
                 Identifier.of("fluxmod", "textures/gui/icons/icon_stats.png"),
                 () -> cfg.sessionStats.enabled, v -> { cfg.sessionStats.enabled = v; FluxConfigManager.save(); }));
+
+        if (cfg.favoriteModules != null) {
+            for (ModItem m : ALL_MODS) {
+                m.isFavorite = cfg.favoriteModules.contains(m.id);
+            }
+        }
+    }
+
+    private static void saveFavoriteState(ModItem mod) {
+        FluxConfig cfg = FluxConfigManager.get();
+        if (cfg.favoriteModules == null) {
+            cfg.favoriteModules = new ArrayList<>();
+        }
+        if (mod.isFavorite) {
+            if (!cfg.favoriteModules.contains(mod.id)) cfg.favoriteModules.add(mod.id);
+        } else {
+            cfg.favoriteModules.remove(mod.id);
+        }
+        FluxConfigManager.save();
     }
 
     private static float clipMinY = -1e6f;
@@ -364,6 +412,9 @@ public final class FluxVectorDashboard {
     }
 
     public static void draw(float dt, int blurTex, int fbW, int fbH) {
+        float savedHudFontScale = FluxVectorLib.hudFontScale;
+        FluxVectorLib.hudFontScale = 1f;
+        try {
         ensureModsRegistered();
         currentFrameDt = Math.max(0f, dt);
         time += currentFrameDt;
@@ -396,6 +447,7 @@ public final class FluxVectorDashboard {
 
         if (cosmeticsStatusTimer > 0f) cosmeticsStatusTimer = Math.max(0f, cosmeticsStatusTimer - Math.max(0f, dt));
         if (profileStatusTimer > 0f) profileStatusTimer = Math.max(0f, profileStatusTimer - Math.max(0f, dt));
+        if (starPopAnim > 0f) starPopAnim = Math.max(0f, starPopAnim - Math.max(0f, dt) * 3.6f);
 
         // 4. Active Page Content (Lunar-style inline module settings when editingModId != null)
         if (activeSidebarItem > 5) activeSidebarItem = 0;
@@ -413,6 +465,9 @@ public final class FluxVectorDashboard {
                     modGrid(dt);
                 }
             }
+        }
+        } finally {
+            FluxVectorLib.hudFontScale = savedHudFontScale;
         }
     }
 
@@ -469,7 +524,7 @@ public final class FluxVectorDashboard {
         float pillH = 14f;
         fillRect(pillX, pillY, pillW, pillH, 3f, COLOR_INPUT);
         strokeRect(pillX, pillY, pillW, pillH, 3f, 1.0f, withAlpha(WHITE, BORDER_DEFAULT_ALPHA));
-        textBox("v3.1.0", pillX, pillY, pillW, pillH, 4, COLOR_TEXT_MUTED, true, true);
+        textBox("v3.2.0", pillX, pillY, pillW, pillH, 4, COLOR_TEXT_MUTED, true, true);
 
         // 2. Navigation Sections
         if (sidebarTargetY >= 0f) {
@@ -675,7 +730,12 @@ public final class FluxVectorDashboard {
             FluxVectorInput.playClick();
         }
 
-        // Page Title
+        // Top-Right Close Button [X]
+        float closeSize = 24f;
+        float closeX = DASHBOARD_W - 38f;
+        float closeY = headerY;
+
+        // Page Title (clipped cleanly before search bar or close button so it never overlaps)
         String pageTitle = TAB_TITLES[Math.max(0, Math.min(TAB_TITLES.length - 1, activeSidebarItem))];
         if (activeSidebarItem == 0 && editingModId != null) {
             for (ModItem m : ALL_MODS) {
@@ -685,12 +745,14 @@ public final class FluxVectorDashboard {
                 }
             }
         }
-        text(pageTitle, contentX + 66f, headerY + 1f, 6, COLOR_TEXT_PRIMARY);
+        float titleX = contentX + 66f;
+        boolean showSearchBar = activeSidebarItem == 0 && editingModId == null;
+        float titleRightLimit = showSearchBar ? (closeX - 12f - 210f - 14f) : (closeX - 14f);
+        float maxTitleW = Math.max(40f, titleRightLimit - titleX);
+        pushClip(titleX, headerY, maxTitleW, navBtnSize + 4f);
+        text(pageTitle, titleX, headerY + 1f, 6, COLOR_TEXT_PRIMARY);
+        popClip();
 
-        // Top-Right Close Button [X]
-        float closeSize = 24f;
-        float closeX = DASHBOARD_W - 38f;
-        float closeY = headerY;
         boolean closeHov = hit(closeX, closeY, closeSize, closeSize);
         control(closeX, closeY, closeSize, closeSize, 4f, closeHov, false);
         line(closeX + 8, closeY + 8, closeX + closeSize - 8, closeY + closeSize - 8, 1.5f, COLOR_TEXT_PRIMARY);
@@ -922,6 +984,28 @@ public final class FluxVectorDashboard {
             fillRect(cardX, cardY, cardW, cardH, RADIUS_MODULE_CARD, bg);
             strokeRect(cardX, cardY, cardW, cardH, RADIUS_MODULE_CARD, 1.0f, withAlpha(WHITE, borderAlpha));
 
+            // Top-Left Favorite Star Button (animated yellow pop)
+            float favSz = 16f;
+            float favX = cardX + 7f;
+            float favY = cardY + 6f;
+            boolean favHov = hit(favX - 2f, favY - 2f, favSz + 4f, favSz + 4f);
+            float favAlpha = mod.isFavorite ? 1.0f : (isHover ? (favHov ? 0.90f : 0.45f) : 0.0f);
+            if (favAlpha > 0.02f) {
+                float pop = (mod.id.equals(lastStarModId) && starPopAnim > 0f)
+                        ? (1.0f + (float) Math.sin(starPopAnim * Math.PI) * 0.42f) : 1.0f;
+                float[] fCol = mod.isFavorite
+                        ? new float[]{1.0f, 0.84f, 0.20f, favAlpha}
+                        : withAlpha(WHITE, favAlpha);
+                drawFavoriteStar(favX + favSz * 0.5f, favY + favSz * 0.5f, 5.4f * pop, mod.isFavorite, fCol);
+            }
+            if (clicked(favX - 2f, favY - 2f, favSz + 4f, favSz + 4f)) {
+                mod.isFavorite = !mod.isFavorite;
+                lastStarModId = mod.id;
+                starPopAnim = 1.0f;
+                saveFavoriteState(mod);
+                FluxVectorInput.playToggle(mod.isFavorite);
+            }
+
             // Top-Right Toggle Switch
             float swW = 24f;
             float swH = 12f;
@@ -960,7 +1044,9 @@ public final class FluxVectorDashboard {
                 FluxVectorInput.playOpen();
                 editingModId = mod.id;
                 modalSlideAnim = 0f;
-            } else if (clicked(cardX, cardY, cardW, cardH) && !hit(swX - 2f, swY - 2f, swW + 4f, swH + 4f)) {
+            } else if (clicked(cardX, cardY, cardW, cardH)
+                    && !hit(swX - 2f, swY - 2f, swW + 4f, swH + 4f)
+                    && !hit(favX - 2f, favY - 2f, favSz + 4f, favSz + 4f)) {
                 mod.setter.accept(!active);
                 FluxVectorInput.playClick();
             }
@@ -1099,6 +1185,20 @@ public final class FluxVectorDashboard {
                     dl.pathStroke(wCol, 0, pxSt);
                 }
             }
+            case "elytraEffects" -> { // Twin Elytra Wings + Contrail Ribbon
+                if (dl != null) {
+                    float[] l0 = pt(cx - 2f, cy - 6.5f), l1 = pt(cx - 10.5f, cy - 2f), l2 = pt(cx - 8f, cy + 7.5f), l3 = pt(cx - 1.5f, cy + 2.5f);
+                    dl.pathClear();
+                    dl.pathLineTo(l0[0], l0[1]);
+                    dl.pathBezierCubicCurveTo(l1[0], l1[1], l2[0], l2[1], l3[0], l3[1], 14);
+                    dl.pathStroke(wCol, 0, pxSt);
+                    float[] r0 = pt(cx + 2f, cy - 6.5f), r1 = pt(cx + 10.5f, cy - 2f), r2 = pt(cx + 8f, cy + 7.5f), r3 = pt(cx + 1.5f, cy + 2.5f);
+                    dl.pathClear();
+                    dl.pathLineTo(r0[0], r0[1]);
+                    dl.pathBezierCubicCurveTo(r1[0], r1[1], r2[0], r2[1], r3[0], r3[1], 14);
+                    dl.pathStroke(wCol, 0, pxSt);
+                }
+            }
             case "freelook" -> { // Curved Almond Eye
                 if (dl != null) {
                     float[] left = pt(cx - 10.5f, cy), right = pt(cx + 10.5f, cy);
@@ -1212,12 +1312,52 @@ public final class FluxVectorDashboard {
                 line(cx + 1.5f, cy + 2f, cx + 7f, cy - 4.5f, st, whiteCol);
                 circleFilled(cx + 7f, cy - 4.5f, 1.6f, whiteCol);
             }
-            case "clock" -> { // Clock with Center Pin
-                circleFilled(cx, cy, 8.5f, withAlpha(WHITE, 0.10f));
-                circle(cx, cy, 8.5f, st, whiteCol);
-                line(cx, cy, cx, cy - 5f, st, whiteCol);
-                line(cx, cy, cx + 4.2f, cy + 1f, st, whiteCol);
-                circleFilled(cx, cy, 1.5f, whiteCol);
+            case "clock" -> { // Dynamic Island Notch Capsule Icon
+                float nw = 20f;
+                float nh = 9.5f;
+                float nx = cx - nw * 0.5f;
+                float ny = cy - nh * 0.5f;
+                fillRect(nx, ny, nw, nh, nh * 0.5f, new float[]{0.03f, 0.03f, 0.04f, 0.92f});
+                strokeRect(nx, ny, nw, nh, nh * 0.5f, st, whiteCol);
+                // Left mini bar (time/label)
+                line(nx + 3.6f, cy, nx + 7.2f, cy, 1.5f, withAlpha(WHITE, 0.85f));
+                // Mini waveform bars + amber notification dot on right
+                line(nx + 10.4f, cy - 1.5f, nx + 10.4f, cy + 1.5f, 1.2f, withAlpha(WHITE, 0.72f));
+                line(nx + 12.6f, cy - 2.4f, nx + 12.6f, cy + 2.4f, 1.2f, withAlpha(WHITE, 0.92f));
+                circleFilled(nx + 16.0f, cy, 1.65f, new float[]{1.0f, 0.62f, 0.08f, 1.0f});
+            }
+            case "combo" -> { // Crossed Lightning / Burst
+                line(cx - 7f, cy + 6f, cx + 6f, cy - 7f, st, whiteCol);
+                line(cx - 6f, cy - 6f, cx + 7f, cy + 7f, st, withAlpha(WHITE, 0.65f));
+                circleFilled(cx, cy, 2.2f, whiteCol);
+            }
+            case "reach" -> { // Measurement Ruler Line
+                line(cx - 9f, cy, cx + 9f, cy, st, whiteCol);
+                line(cx - 9f, cy - 4.5f, cx - 9f, cy + 4.5f, st, whiteCol);
+                line(cx + 9f, cy - 4.5f, cx + 9f, cy + 4.5f, st, whiteCol);
+                line(cx - 3f, cy - 2.5f, cx - 3f, cy + 2.5f, 1.2f, withAlpha(WHITE, 0.65f));
+                line(cx + 3f, cy - 2.5f, cx + 3f, cy + 2.5f, 1.2f, withAlpha(WHITE, 0.65f));
+            }
+            case "bps" -> { // Speedometer Gauge Arc
+                strokeRect(cx - 9f, cy - 6f, 18f, 12f, 6f, st, withAlpha(WHITE, 0.45f));
+                line(cx, cy + 3f, cx + 5.5f, cy - 3.5f, 1.7f, whiteCol);
+                circleFilled(cx, cy + 3f, 2.0f, whiteCol);
+            }
+            case "biome" -> { // Pine Tree / Landscape
+                line(cx, cy - 8f, cx - 6f, cy + 3f, st, whiteCol);
+                line(cx, cy - 8f, cx + 6f, cy + 3f, st, whiteCol);
+                line(cx - 6f, cy + 3f, cx + 6f, cy + 3f, st, whiteCol);
+                line(cx, cy + 3f, cx, cy + 8f, st, whiteCol);
+            }
+            case "itemCounter" -> { // Stacked Inventory Slots
+                strokeRect(cx - 8f, cy - 6f, 16f, 12f, 3f, st, whiteCol);
+                line(cx - 2.5f, cy - 6f, cx - 2.5f, cy + 6f, 1.1f, withAlpha(WHITE, 0.55f));
+                line(cx + 2.5f, cy - 6f, cx + 2.5f, cy + 6f, 1.1f, withAlpha(WHITE, 0.55f));
+                circleFilled(cx, cy, 1.7f, whiteCol);
+            }
+            case "blockOutline" -> { // Wireframe Selection Cube
+                strokeRect(cx - 7.5f, cy - 7.5f, 15f, 15f, 2f, st, whiteCol);
+                strokeRect(cx - 4.5f, cy - 4.5f, 9f, 9f, 1.5f, 1.1f, withAlpha(WHITE, 0.45f));
             }
             default -> FluxVectorMainMenu.drawCubeIcon(cx, cy, size * 0.8f, whiteCol);
         }
@@ -1227,6 +1367,36 @@ public final class FluxVectorDashboard {
         float half = s * 0.5f;
         line(cx, cy - half, cx, cy + half, 1.4f, col);
         line(cx - half, cy, cx + half, cy, 1.4f, col);
+    }
+
+    private static float starPopAnim = 0f;
+    private static String lastStarModId = null;
+
+    private static void drawFavoriteStar(float cx, float cy, float outerR, boolean filled, float[] color) {
+        if (dl == null) return;
+        float innerR = outerR * 0.44f;
+        float[] px = new float[10];
+        float[] py = new float[10];
+        for (int i = 0; i < 10; i++) {
+            double angle = -Math.PI * 0.5 + i * (Math.PI / 5.0);
+            float r = (i % 2 == 0) ? outerR : innerR;
+            float[] p = pt(cx + (float) Math.cos(angle) * r, cy + (float) Math.sin(angle) * r);
+            px[i] = p[0];
+            py[i] = p[1];
+        }
+        int c = col(color);
+        if (filled) {
+            float[] center = pt(cx, cy);
+            for (int i = 0; i < 10; i++) {
+                int j = (i + 1) % 10;
+                dl.addTriangleFilled(center[0], center[1], px[i], py[i], px[j], py[j], c);
+            }
+        }
+        dl.pathClear();
+        for (int i = 0; i < 10; i++) {
+            dl.pathLineTo(px[i], py[i]);
+        }
+        dl.pathStroke(c, 1, Math.max(1.2f, 1.45f * scale));
     }
 
     private static void optionsModal(float dt) {
@@ -1250,33 +1420,73 @@ public final class FluxVectorDashboard {
         float w = DASHBOARD_W - SIDEBAR_W - 36f;
         float h = DASHBOARD_H - y - 16f;
 
-        // Top Bar: [< Back to Modules] + Module Info + Master Toggle
-        float barH = 54f;
+        // Top Bar: [< Back to Modules] + Module Info + Animated Star Favorite + Master Toggle
+        float barH = 58f;
         drawGlassSurface(x, y, w, barH, 8f, 0f, 0f);
         strokeRect(x, y, w, barH, 8f, 1f, withAlpha(WHITE, BORDER_DEFAULT_ALPHA));
 
-        float backW = 128f, backH = 28f;
+        String backLabel = "< Back to Modules";
+        float backW = Math.max(136f, textSize(backLabel, 4)[0] + 24f);
+        float backH = 28f;
         float backX = x + 12f, backY = y + (barH - backH) / 2f;
         boolean backHov = hit(backX, backY, backW, backH);
         control(backX, backY, backW, backH, 5f, backHov, false);
-        textBox("< Back to Modules", backX, backY, backW, backH, 4, COLOR_TEXT_PRIMARY, true, true);
+        textBox(backLabel, backX, backY, backW, backH, 4, COLOR_TEXT_PRIMARY, true, true);
         if (clicked(backX, backY, backW, backH)) {
             FluxVectorInput.playClick();
             closeModal();
             return;
         }
 
-        text(target.name, backX + backW + 16f, y + 10f, 5, COLOR_TEXT_PRIMARY);
-        text(target.desc, backX + backW + 16f, y + 29f, 3, COLOR_TEXT_MUTED);
-
         final ModItem modTarget = target;
         boolean active = modTarget.getter.getAsBoolean();
         modTarget.toggleAnim = FluxMenuMotion.stepValue(modTarget.toggleAnim, active ? 1f : 0f, dt, 18f);
         float swW = 36f, swH = 18f;
-        float swX = x + w - swW - 16f;
+        float swX = x + w - swW - 18f;
         float swY = y + (barH - swH) / 2f;
+
+        // Animated Star Favorite button to the left of the master toggle
+        if (!modTarget.id.equals(lastStarModId)) {
+            lastStarModId = modTarget.id;
+            starPopAnim = 0f;
+        }
+        if (starPopAnim > 0f) {
+            starPopAnim = Math.max(0f, starPopAnim - dt * 3.6f);
+        }
+        float starSize = 28f;
+        float starX = swX - starSize - 12f;
+        float starY = y + (barH - starSize) / 2f;
+        boolean starHov = hit(starX, starY, starSize, starSize);
+        if (clicked(starX, starY, starSize, starSize)) {
+            modTarget.isFavorite = !modTarget.isFavorite;
+            starPopAnim = 1.0f;
+            saveFavoriteState(modTarget);
+            FluxVectorInput.playToggle(modTarget.isFavorite);
+        }
+        // Smooth spring pop scale curve: 1.0 -> 1.42 -> 1.0
+        float popScale = 1.0f + (float) Math.sin(starPopAnim * Math.PI) * (modTarget.isFavorite ? 0.42f : 0.20f);
+        float[] starBg = modTarget.isFavorite
+                ? new float[]{1.0f, 0.82f, 0.22f, starHov ? 0.20f : 0.12f}
+                : new float[]{1f, 1f, 1f, starHov ? 0.10f : 0.04f};
+        float[] starBorder = modTarget.isFavorite
+                ? new float[]{1.0f, 0.82f, 0.22f, starHov ? 0.65f : 0.42f}
+                : withAlpha(WHITE, starHov ? 0.28f : 0.12f);
+        fillRect(starX, starY, starSize, starSize, 7f, starBg);
+        strokeRect(starX, starY, starSize, starSize, 7f, 1f, starBorder);
+        float[] starColor = modTarget.isFavorite
+                ? new float[]{1.0f, 0.84f, 0.20f, 1.0f}
+                : (starHov ? WHITE : COLOR_TEXT_MUTED);
+        drawFavoriteStar(starX + starSize * 0.5f, starY + starSize * 0.5f, 7.2f * popScale, modTarget.isFavorite, starColor);
+
+        float infoX = backX + backW + 16f;
+        float infoW = Math.max(20f, starX - 12f - infoX);
+        pushClip(infoX, y + 4f, infoW, barH - 8f);
+        text(target.name, infoX, y + 12f, 5, COLOR_TEXT_PRIMARY);
+        text(target.desc, infoX, y + 33f, 3, COLOR_TEXT_MUTED);
+        popClip();
+
         drawToggleSwitch(swX, swY, swW, swH, active, modTarget.toggleAnim);
-        if (clicked(swX - 8f, y, swW + 24f, barH)) {
+        if (clicked(swX - 6f, y, x + w - (swX - 6f) - 2f, barH)) {
             boolean next = !active;
             modTarget.setter.accept(next);
             FluxVectorInput.playToggle(next);
@@ -1295,8 +1505,6 @@ public final class FluxVectorDashboard {
         pushClip(x - 2f, bodyTop, w + 4f, viewH);
         clipMinY = bodyTop;
         clipMaxY = bodyTop + viewH;
-
-        curY = drawModalToggle("Add to Favorites", modTarget.isFavorite, v -> modTarget.isFavorite = v, rowX, curY, rowW, rowH, rowGap);
 
         FluxConfig cfg = FluxConfigManager.get();
         switch (modTarget.id) {
@@ -1352,7 +1560,18 @@ public final class FluxVectorDashboard {
                 curY = drawModalScale("Widget Scale", cfg.ping.scale, v -> { cfg.ping.scale = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
             }
             case "clock" -> {
-                curY = drawModalScale("Widget Scale", cfg.clock.scale, v -> { cfg.clock.scale = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+                curY = drawModalSectionHeader("DISPLAY", rowX, curY, rowW);
+                curY = drawModalScale("Widget Scale", cfg.notch.scale, v -> { cfg.notch.scale = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+                curY = drawModalToggle("Show Clock Time", cfg.notch.showTime, v -> { cfg.notch.showTime = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+                curY = drawModalToggle("Show Music & Waveform", cfg.notch.showMusic, v -> { cfg.notch.showMusic = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+                curY = drawModalToggle("Show Countdown Timer", cfg.notch.showTimer, v -> { cfg.notch.showTimer = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+
+                curY = drawModalSectionHeader("ALERTS & NOTIFICATIONS", rowX, curY, rowW);
+                curY = drawModalToggle("Damage Alerts", cfg.notch.showDamageAlerts, v -> { cfg.notch.showDamageAlerts = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+                curY = drawModalToggle("Caps Lock Indicator", cfg.notch.showCapsLockAlerts, v -> { cfg.notch.showCapsLockAlerts = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+                curY = drawModalToggle("Low Durability Alert", cfg.notch.showDurabilityAlerts, v -> { cfg.notch.showDurabilityAlerts = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+                curY = drawModalToggle("Screenshot Saved Alert", cfg.notch.showScreenshotAlerts, v -> { cfg.notch.showScreenshotAlerts = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+                curY = drawModalToggle("Discord Unread Alert", cfg.notch.showDiscordAlerts, v -> { cfg.notch.showDiscordAlerts = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
             }
             case "coords" -> {
                 curY = drawModalScale("Widget Scale", cfg.coords.scale, v -> { cfg.coords.scale = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
@@ -1378,6 +1597,8 @@ public final class FluxVectorDashboard {
             case "zoom" -> {
                 curY = drawModalToggle("Smooth Interpolation", cfg.zoom.smoothInterpolation, v -> { cfg.zoom.smoothInterpolation = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
                 curY = drawModalToggle("Scroll Variable Zoom", cfg.zoom.scrollZoom, v -> { cfg.zoom.scrollZoom = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+                curY = drawModalIntRange("Scroll Sensitivity (%)", Math.round(cfg.zoom.scrollSensitivity * 100f), 50, 250, v -> { cfg.zoom.scrollSensitivity = v / 100f; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+                curY = drawModalToggle("Remember Last Zoom", cfg.zoom.rememberLastZoom, v -> { cfg.zoom.rememberLastZoom = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
                 curY = drawModalToggle("Reduce Mouse Sensitivity", cfg.zoom.reduceMouseSensitivity, v -> { cfg.zoom.reduceMouseSensitivity = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
             }
             case "animations" -> {
@@ -1466,6 +1687,12 @@ public final class FluxVectorDashboard {
                 curY = drawModalIntRange("Opacity (%)", Math.round(cfg.hitEffects.opacity * 100f), 0, 100, v -> { cfg.hitEffects.opacity = v / 100f; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
                 curY = drawModalIntRange("Density (%)", Math.round(cfg.hitEffects.density * 100f), 0, 100, v -> { cfg.hitEffects.density = v / 100f; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
             }
+            case "elytraEffects" -> {
+                curY = drawModalToggle("Rainbow Trail", cfg.elytraEffects.rainbow, v -> { cfg.elytraEffects.rainbow = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+                curY = drawModalToggle("Glow Particles", cfg.elytraEffects.glowParticles, v -> { cfg.elytraEffects.glowParticles = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+                curY = drawModalIntRange("Trail Length", cfg.elytraEffects.trailLength, 4, 80, v -> { cfg.elytraEffects.trailLength = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+                curY = drawModalIntRange("Opacity (%)", Math.round(cfg.elytraEffects.opacity * 100f), 0, 100, v -> { cfg.elytraEffects.opacity = v / 100f; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+            }
             case "freelook" -> {
                 curY = drawModalToggle("Invert Pitch", cfg.freelook.invertPitch, v -> { cfg.freelook.invertPitch = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
                 curY = drawModalIntRange("Sensitivity (%)", Math.round(cfg.freelook.sensitivity * 100f), 50, 250, v -> { cfg.freelook.sensitivity = v / 100f; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
@@ -1491,6 +1718,47 @@ public final class FluxVectorDashboard {
             }
             case "waypoints" -> {
                 curY = drawModalToggle("Show Distance", cfg.waypoints.showDistance, v -> { cfg.waypoints.showDistance = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+            }
+            case "combo" -> {
+                curY = drawModalScale("Widget Scale", cfg.combo.scale, v -> { cfg.combo.scale = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+                curY = drawModalIntRange("Reset Timeout (s)", Math.max(1, cfg.combo.resetMs / 1000), 1, 8, v -> { cfg.combo.resetMs = v * 1000; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+            }
+            case "reach" -> {
+                curY = drawModalScale("Widget Scale", cfg.reach.scale, v -> { cfg.reach.scale = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+            }
+            case "bps" -> {
+                curY = drawModalScale("Widget Scale", cfg.bps.scale, v -> { cfg.bps.scale = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+                curY = drawModalToggle("Include Vertical Speed", cfg.bps.includeVertical, v -> { cfg.bps.includeVertical = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+            }
+            case "biome" -> {
+                curY = drawModalScale("Widget Scale", cfg.biome.scale, v -> { cfg.biome.scale = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+            }
+            case "itemCounter" -> {
+                curY = drawModalScale("Widget Scale", cfg.itemCounter.scale, v -> { cfg.itemCounter.scale = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+                curY = drawModalToggle("Show Arrows", cfg.itemCounter.showArrows, v -> { cfg.itemCounter.showArrows = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+                curY = drawModalToggle("Show Ender Pearls", cfg.itemCounter.showPearls, v -> { cfg.itemCounter.showPearls = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+                curY = drawModalToggle("Show Totems", cfg.itemCounter.showTotems, v -> { cfg.itemCounter.showTotems = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+            }
+            case "blockOutline" -> {
+                String[] cOpts = {"Soft White", "Ice Cyan", "Emerald", "Amber"};
+                String curC = switch (cfg.blockOutline.color & 0xFFFFFF) {
+                    case 0x9EE7F5 -> "Ice Cyan";
+                    case 0x6EE7B7 -> "Emerald";
+                    case 0xFCD34D -> "Amber";
+                    default -> "Soft White";
+                };
+                curY = drawModalChoice("Outline Color", cOpts, curC, v -> {
+                    cfg.blockOutline.color = switch (v) {
+                        case "Ice Cyan" -> 0x9EE7F5;
+                        case "Emerald" -> 0x6EE7B7;
+                        case "Amber" -> 0xFCD34D;
+                        default -> 0xD8DFE8;
+                    };
+                    FluxConfigManager.save();
+                }, rowX, curY, rowW, rowH + 10f, rowGap);
+                curY = drawModalIntRange("Opacity (%)", Math.round(cfg.blockOutline.opacity * 100f), 10, 100, v -> { cfg.blockOutline.opacity = v / 100f; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+                curY = drawModalIntRange("Line Width (%)", Math.round(cfg.blockOutline.width * 100f), 100, 400, v -> { cfg.blockOutline.width = v / 100f; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
+                curY = drawModalIntRange("Fade-In Speed (ms)", cfg.blockOutline.fadeMs, 0, 500, v -> { cfg.blockOutline.fadeMs = v; FluxConfigManager.save(); }, rowX, curY, rowW, rowH, rowGap);
             }
             default -> {}
         }
@@ -1943,13 +2211,13 @@ public final class FluxVectorDashboard {
         float curY = y + 26f;
 
         String[] names = {
-                "Open Moon Menu", "Zoom", "Freelook 360", "Toggle Sprint", "Toggle Sneak", "Inspect Weapon"
+                "Open Moon Menu", "Zoom", "Freelook 360", "Toggle Sprint", "Toggle Sneak", "Inspect Weapon", "Notch Toggle"
         };
         String[] descs = {
-                "Opens this dashboard overlay", "Smooth camera zoom while held", "360-degree camera orbit while held", "Toggles persistent sprint", "Toggles persistent sneak", "Triggers Counter-Strike-style item inspection"
+                "Opens this dashboard overlay", "Smooth camera zoom while held", "360-degree camera orbit while held", "Toggles persistent sprint", "Toggles persistent sneak", "Triggers Counter-Strike-style item inspection", "Expands Notch & unlocks cursor"
         };
         int[] defaultKeys = {
-                GLFW.GLFW_KEY_RIGHT_SHIFT, GLFW.GLFW_KEY_C, GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_KEY_V, GLFW.GLFW_KEY_B, GLFW.GLFW_KEY_H
+                GLFW.GLFW_KEY_RIGHT_SHIFT, GLFW.GLFW_KEY_C, GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_KEY_V, GLFW.GLFW_KEY_B, GLFW.GLFW_KEY_H, GLFW.GLFW_KEY_N
         };
         KeyBinding[] binds = getFluxKeyBindings();
 
@@ -2017,7 +2285,7 @@ public final class FluxVectorDashboard {
         drawGlassSurface(x, y, previewW, previewH, 10f, 0f, 0f);
         strokeRect(x, y, previewW, previewH, 10f, 1f, withAlpha(WHITE, BORDER_DEFAULT_ALPHA));
 
-        text("3D PREVIEW", x + 14f, y + 12f, 3, COLOR_TEXT_MUTED);
+        text("3D PREVIEW", x + 14f, y + 10f, 4, COLOR_TEXT_MUTED);
         String activeCapeName = FluxCapeManager.CAPE_NAMES[Math.max(0, Math.min(FluxCapeManager.CAPE_NAMES.length - 1, cfg.selectedCape))];
         text("Cape: " + activeCapeName, x + 14f, y + 26f, 4, COLOR_TEXT_PRIMARY);
 
@@ -2331,26 +2599,19 @@ public final class FluxVectorDashboard {
             }
             slim = tex != null && tex.model() == net.minecraft.entity.player.PlayerSkinType.SLIM;
         }
-        if (skinId == null && mc != null && mc.getSkinProvider() != null && mc.getGameProfile() != null) {
-            try {
-                var sup = mc.getSkinProvider().supplySkinTextures(mc.getGameProfile(), true);
-                if (sup != null && sup.get() != null && sup.get().body() != null) {
-                    skinId = sup.get().body().id();
-                    slim = sup.get().model() == net.minecraft.entity.player.PlayerSkinType.SLIM;
-                }
-            } catch (Throwable ignored) {}
-        }
-        if (skinId == null && mc != null && mc.getGameProfile() != null) {
-            SkinTextures def = DefaultSkinHelper.getSkinTextures(mc.getGameProfile());
-            if (def != null && def.body() != null) {
-                skinId = def.body().id();
-                slim = def.model() == net.minecraft.entity.player.PlayerSkinType.SLIM;
-            }
-        }
+        // On main menu (offline / no player entity), use built-in Steve/Alex directly to avoid magenta missing-texture placeholders
         if (skinId == null) {
-            skinId = DefaultSkinHelper.getTexture();
+            skinId = slim
+                    ? Identifier.ofVanilla("textures/entity/player/slim/alex.png")
+                    : Identifier.ofVanilla("textures/entity/player/wide/steve.png");
         }
         int skinTex = FluxTextureHelper.getPixelTextureId(skinId);
+        if (skinTex == 0) {
+            Identifier vanillaFallback = slim
+                    ? Identifier.ofVanilla("textures/entity/player/slim/alex.png")
+                    : Identifier.ofVanilla("textures/entity/player/wide/steve.png");
+            skinTex = FluxTextureHelper.getPixelTextureId(vanillaFallback);
+        }
         if (skinTex == 0) {
             skinTex = FluxTextureHelper.getPixelTextureId(DefaultSkinHelper.getTexture());
         }
@@ -2653,10 +2914,14 @@ public final class FluxVectorDashboard {
 
     private static void pickFileAsync(String title, String[] patterns, String filterDesc, Consumer<File> onFile) {
         Thread t = new Thread(() -> {
+            org.lwjgl.PointerBuffer filters = null;
+            long[] strPtrs = new long[patterns.length];
             try {
-                org.lwjgl.PointerBuffer filters = org.lwjgl.BufferUtils.createPointerBuffer(patterns.length);
-                for (String p : patterns) {
-                    filters.put(org.lwjgl.system.MemoryUtil.memUTF8(p));
+                filters = org.lwjgl.BufferUtils.createPointerBuffer(patterns.length);
+                for (int i = 0; i < patterns.length; i++) {
+                    java.nio.ByteBuffer buf = org.lwjgl.system.MemoryUtil.memUTF8(patterns[i]);
+                    strPtrs[i] = org.lwjgl.system.MemoryUtil.memAddress(buf);
+                    filters.put(buf);
                 }
                 filters.flip();
                 String path = TinyFileDialogs.tinyfd_openFileDialog(title, "", filters, filterDesc, false);
@@ -2671,7 +2936,12 @@ public final class FluxVectorDashboard {
                         }
                     }
                 }
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {
+            } finally {
+                for (long ptr : strPtrs) {
+                    if (ptr != 0L) org.lwjgl.system.MemoryUtil.nmemFree(ptr);
+                }
+            }
         }, "Flux-FilePicker");
         t.setDaemon(true);
         t.start();
@@ -2715,6 +2985,11 @@ public final class FluxVectorDashboard {
         curY = drawModalIntRange("HUD Snap Threshold (px)", cfg.hudEditor.snapThreshold, 2, 20, v -> { cfg.hudEditor.snapThreshold = v; FluxConfigManager.save(); }, x, curY, w, rowH, gap);
         curY = drawModalToggle("Clean Screenshots (Keep HUD)", cfg.screenshot.enabled, v -> { cfg.screenshot.enabled = v; FluxConfigManager.save(); }, x, curY, w, rowH, gap);
         curY = drawModalToggle("Acknowledge Competitive Server Notice", cfg.antiCheatWarningAcknowledged, v -> { cfg.antiCheatWarningAcknowledged = v; FluxConfigManager.save(); }, x, curY, w, rowH, gap);
+        if (cfg.fpsBoost == null) cfg.fpsBoost = new com.fluxlauncher.mod.config.FluxConfig.FpsBoostConfig();
+        curY = drawModalToggle("Block Entity Distance Culling", cfg.fpsBoost.blockEntityCulling, v -> { cfg.fpsBoost.blockEntityCulling = v; FluxConfigManager.save(); }, x, curY, w, rowH, gap);
+        curY = drawModalToggle("Smart Leaves Culling", cfg.fpsBoost.smartLeaves, v -> { cfg.fpsBoost.smartLeaves = v; FluxConfigManager.save(); }, x, curY, w, rowH, gap);
+        curY = drawModalToggle("Animated Texture Throttling", cfg.fpsBoost.animatedSpriteThrottle, v -> { cfg.fpsBoost.animatedSpriteThrottle = v; FluxConfigManager.save(); }, x, curY, w, rowH, gap);
+        curY = drawModalToggle("Entity Shadow Distance Culling", cfg.fpsBoost.shadowCulling, v -> { cfg.fpsBoost.shadowCulling = v; FluxConfigManager.save(); }, x, curY, w, rowH, gap);
     }
 
     // ==================== CHANGELOG TAB ====================
@@ -2734,13 +3009,13 @@ public final class FluxVectorDashboard {
         float curY = listTop - FluxVectorInput.scrollY;
         float startY = curY;
 
-        curY = drawChangelogCard("v3.1.0", "LATEST", "Moon Client 1.0 — Animations, Lyrics & Full Rebrand", new String[]{
+        curY = drawChangelogCard("v3.2.0", "LATEST", "Moon Client 1.0 — Animations, Lyrics & Full Rebrand", new String[]{
                 "• Unified Dynamic-Island Music Notch with 1-to-1 synced lyrics (Local & Audius)",
                 "• Counter-Strike-inspired Item Animations, Weapon Inspection & 6 swing styles",
                 "• Rebuilt Toggle Sprint/Sneak, Mod Menu native icon support & smoother options"
         }, x, curY, w);
-        curY = drawChangelogCard("v3.1.0", "PREVIOUS", "Moon Client Rebrand, Hit Effects & Font Polish", new String[]{
-                "• Rebranded in-game client to Moon Client v3.1.0",
+        curY = drawChangelogCard("v3.2.0", "PREVIOUS", "Moon Client Rebrand, Hit Effects & Font Polish", new String[]{
+                "• Rebranded in-game client to Moon Client v3.2.0",
                 "• Added Hit Effects module (Rengoku, Sukuna, Thunder, Frost, Void, Bloom)",
                 "• Sharper vector font rendering and brighter text contrast"
         }, x, curY, w);
@@ -2826,7 +3101,7 @@ public final class FluxVectorDashboard {
         float pillX = x + (w - pillW) / 2f;
         float pillY = logoY + logoSize + 40f;
         fillRect(pillX, pillY, pillW, pillH, 4f, COLOR_ACCENT);
-        textBox("v3.1.0", pillX, pillY, pillW, pillH, 3, COLOR_TEXT_DARK, true, true);
+        textBox("v3.2.0", pillX, pillY, pillW, pillH, 3, COLOR_TEXT_DARK, true, true);
 
         textBox("Monochrome Smoked Obsidian Client for Minecraft 1.21.11 Fabric",
                 x, pillY + 26f, w, 18f, 4, COLOR_TEXT_MUTED, true, true);

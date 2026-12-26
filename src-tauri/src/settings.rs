@@ -7,25 +7,39 @@ use crate::paths::FluxPaths;
 pub struct LauncherSettings {
     #[serde(default = "default_theme")]
     pub theme: String,
+    #[serde(default = "default_ram_mb")]
+    pub default_ram_mb: u32,
 }
 
 fn default_theme() -> String {
     "flux".to_string()
 }
 
+fn default_ram_mb() -> u32 {
+    4096
+}
+
 impl Default for LauncherSettings {
     fn default() -> Self {
         Self {
             theme: default_theme(),
+            default_ram_mb: default_ram_mb(),
         }
     }
+}
+
+pub fn set_default_ram_mb(mb: u32) -> Result<LauncherSettings, String> {
+    let mut current = get_launcher_settings().unwrap_or_default();
+    current.default_ram_mb = mb.clamp(2048, 16384);
+    save_launcher_settings(current.clone())?;
+    Ok(current)
 }
 
 pub fn settings_file_path() -> PathBuf {
     FluxPaths::settings()
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn get_launcher_settings() -> Result<LauncherSettings, String> {
     let path = settings_file_path();
     if !path.exists() {
@@ -41,7 +55,7 @@ pub fn get_launcher_settings() -> Result<LauncherSettings, String> {
     Ok(settings)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn save_launcher_settings(settings: LauncherSettings) -> Result<(), String> {
     let path = settings_file_path();
     if let Some(parent) = path.parent() {
@@ -60,7 +74,7 @@ pub fn save_launcher_settings(settings: LauncherSettings) -> Result<(), String> 
     Ok(())
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub fn set_launcher_theme(theme: String) -> Result<LauncherSettings, String> {
     let normalized = theme.to_lowercase();
     if normalized != "flux" && normalized != "black" && normalized != "rose" {

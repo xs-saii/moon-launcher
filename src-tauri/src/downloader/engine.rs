@@ -8,7 +8,9 @@ use serde::{Deserialize, Serialize};
 use tokio::fs::{File, OpenOptions};
 use tokio::io::AsyncWriteExt;
 use tokio::sync::{Mutex, Semaphore};
-use tauri::{AppHandle, Emitter};
+use crate::AppHandle;
+#[cfg(feature = "tauri-app")]
+use tauri::Emitter;
 
 use crate::downloader::cache::CacheManager;
 use crate::downloader::verify::verify_file_hash;

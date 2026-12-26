@@ -6,15 +6,20 @@
   "mixins": [],
   "client": [
     "AbstractClientPlayerEntityMixin",
+    "BlockEntityRenderManagerMixin",
+    "BlockMixin",
     "CapeFeatureRendererMixin",
     "CameraMixin",
     "ChatHudMixin",
+    "ChunkBuilderMixin",
     "ClientLoginNetworkHandlerMixin",
     "ClientPlayerInteractionManagerMixin",
+    "ClientWorldMixin",
     "CloudRendererMixin",
     "ConnectScreenMixin",
     "CreativeInventoryScreenMixin",
     "EntityRenderManagerMixin",
+    "EntityRendererMixin",
     "EntryListWidgetAccessor",
     "EntryListWidgetMixin",
     "FogRendererMixin",
@@ -37,6 +42,7 @@
     "PlayerEntityCriticalAccessor",
     "ParticleManagerHitEffectsMixin",
     "ClientPlayNetworkHandlerHitEffectsMixin",
+    "PlayerManagerWorldHostMixin",
     "PressableWidgetMixin",
     "RenderSystemMixin",
     "ScreenMixin",
@@ -46,9 +52,11 @@
     "SliderWidgetAccessor",
     "SliderWidgetMixin",
     "SplashOverlayMixin",
+    "SpriteAtlasTextureMixin",
     "TextFieldWidgetMixin",
     "TitleScreenMixin",
-    "WindowMixin"
+    "WindowMixin",
+    "WorldRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 0

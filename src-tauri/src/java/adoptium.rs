@@ -1,6 +1,6 @@
 use reqwest::Client;
 use serde::Deserialize;
-use tauri::AppHandle;
+use crate::AppHandle;
 use std::net::SocketAddr;
 
 use crate::downloader::engine::{DownloadEngine, DownloadTask};

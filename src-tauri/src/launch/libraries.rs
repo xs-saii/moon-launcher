@@ -1,6 +1,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
-use tauri::AppHandle;
+use crate::AppHandle;
 
 use crate::paths::FluxPaths;
 use crate::downloader::engine::{DownloadEngine, DownloadTask};

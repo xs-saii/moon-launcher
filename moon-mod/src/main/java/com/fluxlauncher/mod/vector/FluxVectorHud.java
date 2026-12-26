@@ -134,8 +134,11 @@ public final class FluxVectorHud {
                 renderKeystrokes(mc, cfg.keystrokes, guiScale, dt);
             }
 
-            // 6. Clock HUD (Centered at top or separate from FPS to prevent overlap)
-            if (cfg.clock.enabled) {
+            // 6. Unified Dynamic-Island Notch (Time, Timer, Alerts & Music handoff)
+            if (cfg.notch != null && cfg.notch.enabled) {
+                hudFontScale = Math.min(2.8f, Math.max(0.85f, guiScale * clampModScale(cfg.notch.scale) / 2f));
+                FluxVectorNotch.render(mc, guiScale, fbW, dt);
+            } else if (cfg.clock.enabled) {
                 hudFontScale = Math.min(2.8f, Math.max(0.85f, guiScale * clampModScale(cfg.clock.scale) / 2f));
                 renderClock(cfg.clock, cfg.fps, guiScale, fbW);
             }
@@ -183,15 +186,54 @@ public final class FluxVectorHud {
                 renderWaypoints(mc.player, cfg.waypoints, guiScale, fbW, fbH);
             }
 
+            // 8h. Combo Counter
+            if (cfg.combo != null && cfg.combo.enabled) {
+                int c = com.fluxlauncher.mod.feature.CombatStatsManager.getCombo();
+                if (c > 0) {
+                    hudFontScale = Math.min(2.8f, Math.max(0.85f, guiScale * clampModScale(cfg.combo.scale) / 2f));
+                    drawHudPill(cfg.combo.x * guiScale, cfg.combo.y * guiScale, c + "x Combo", 2, 5f * guiScale, 3f * guiScale);
+                }
+            }
+
+            // 8i. Reach Display
+            if (cfg.reach != null && cfg.reach.enabled && com.fluxlauncher.mod.feature.CombatStatsManager.hasRecentReach()) {
+                hudFontScale = Math.min(2.8f, Math.max(0.85f, guiScale * clampModScale(cfg.reach.scale) / 2f));
+                String rTxt = String.format(java.util.Locale.US, "%.2f blocks", com.fluxlauncher.mod.feature.CombatStatsManager.getLastReach());
+                drawHudPill(cfg.reach.x * guiScale, cfg.reach.y * guiScale, rTxt, 2, 5f * guiScale, 3f * guiScale);
+            }
+
+            // 8j. Speed / BPS Meter
+            if (cfg.bps != null && cfg.bps.enabled) {
+                hudFontScale = Math.min(2.8f, Math.max(0.85f, guiScale * clampModScale(cfg.bps.scale) / 2f));
+                double speed = com.fluxlauncher.mod.feature.CombatStatsManager.getSpeedBps(mc, cfg.bps.includeVertical);
+                String sTxt = String.format(java.util.Locale.US, "%.2f BPS", speed);
+                drawHudPill(cfg.bps.x * guiScale, cfg.bps.y * guiScale, sTxt, 2, 5f * guiScale, 3f * guiScale);
+            }
+
+            // 8k. Biome Badge
+            if (cfg.biome != null && cfg.biome.enabled) {
+                hudFontScale = Math.min(2.8f, Math.max(0.85f, guiScale * clampModScale(cfg.biome.scale) / 2f));
+                String bTxt = com.fluxlauncher.mod.feature.CombatStatsManager.getCurrentBiomeName(mc);
+                drawHudPill(cfg.biome.x * guiScale, cfg.biome.y * guiScale, bTxt, 2, 5f * guiScale, 3f * guiScale);
+            }
+
+            // 8l. Arrow / Pearl / Totem Item Counter
+            if (cfg.itemCounter != null && cfg.itemCounter.enabled) {
+                hudFontScale = Math.min(2.8f, Math.max(0.85f, guiScale * clampModScale(cfg.itemCounter.scale) / 2f));
+                renderItemCounter(mc.player, cfg.itemCounter, guiScale);
+            }
+
             // 9. Crisp Hardware Vector Crosshair (always visible in 1st person, F5 third person, and Freelook)
             boolean freelookActive = com.fluxlauncher.mod.feature.FreelookManager.isActive();
             if (cfg.crosshair != null && (cfg.crosshair.enabled || freelookActive)
-                    && mc.currentScreen == null && !FluxVectorOverlay.visible) {
+                    && mc.currentScreen == null && !FluxVectorOverlay.visible && !FluxVectorNotch.isExpanded()) {
                 renderVectorCrosshair(mc, cfg.crosshair, fbW, fbH, guiScale, dt);
             }
 
-            // 10. High-DPI Smooth Vector Notification Toasts
-            renderVectorToasts(guiScale, fbW);
+            // 10. High-DPI Smooth Vector Notification Toasts (shown in Notch when Notch is enabled)
+            if (cfg.notch == null || !cfg.notch.enabled) {
+                renderVectorToasts(guiScale, fbW);
+            }
         } finally {
             ox = savedOx;
             oy = savedOy;
@@ -346,23 +388,24 @@ public final class FluxVectorHud {
     }
 
     private static void renderClock(FluxConfig.ClockConfig clkCfg, FluxConfig.FpsConfig fpsCfg, float guiScale, int fbW) {
+        // When Music Notch is active, let it expand in place of the idle Notch pill
+        if (com.fluxlauncher.mod.music.FluxMusicManager.isPlaying()
+                || com.fluxlauncher.mod.music.FluxMusicManager.isPaused()
+                || com.fluxlauncher.mod.music.FluxMusicManager.isLoading()) {
+            return;
+        }
+        // When a toast notification is active, show it inside the expanded top-center Notch instead of duplicating
+        if (com.fluxlauncher.mod.feature.FluxToastManager.getCurrentToast() != null) {
+            return;
+        }
         String timeStr = LocalTime.now().format(TIME_FMT);
-        float padX = 5f * guiScale;
-        float padY = 3f * guiScale;
+        float padX = 8f * guiScale;
+        float padY = 3.5f * guiScale;
         float[] sz = textSize(timeStr, 2);
         float pillW = sz[0] + padX * 2f;
 
-        float x;
-        float y;
-        // Collision prevention: If clock is unpositioned or placed near FPS position, center it at top
-        if (clkCfg.x <= 0 || (fpsCfg != null && fpsCfg.enabled && Math.abs(clkCfg.x - fpsCfg.x) < 130 && Math.abs(clkCfg.y - fpsCfg.y) < 35)) {
-            x = (fbW - pillW) * 0.5f;
-            y = 8f * guiScale;
-        } else {
-            x = clkCfg.x * guiScale;
-            y = clkCfg.y * guiScale;
-        }
-
+        float x = (fbW - pillW) * 0.5f;
+        float y = 8f * guiScale;
         drawHudPill(x, y, timeStr, 2, padX, padY);
     }
 
@@ -952,6 +995,32 @@ public final class FluxVectorHud {
             dl.addRectFilled(x0 - o, y0 - o, x1 + o, y1 + o, col(out));
         }
         dl.addRectFilled(x0, y0, x1, y1, col(fg));
+    }
+
+    private static void renderItemCounter(ClientPlayerEntity player, FluxConfig.ItemCounterConfig ic, float guiScale) {
+        int arrows = 0, pearls = 0, totems = 0;
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.size(); i++) {
+            ItemStack st = inv.getStack(i);
+            if (st.isEmpty()) continue;
+            String id = Registries.ITEM.getId(st.getItem()).getPath();
+            if ("arrow".equals(id) || "spectral_arrow".equals(id) || "tipped_arrow".equals(id)) arrows += st.getCount();
+            else if ("ender_pearl".equals(id)) pearls += st.getCount();
+            else if ("totem_of_undying".equals(id)) totems += st.getCount();
+        }
+        StringBuilder sb = new StringBuilder();
+        if (ic.showArrows) sb.append(arrows).append(" Arrows");
+        if (ic.showPearls) {
+            if (sb.length() > 0) sb.append(" | ");
+            sb.append(pearls).append(" Pearls");
+        }
+        if (ic.showTotems) {
+            if (sb.length() > 0) sb.append(" | ");
+            sb.append(totems).append(" Totems");
+        }
+        if (sb.length() > 0) {
+            drawHudPill(ic.x * guiScale, ic.y * guiScale, sb.toString(), 2, 5f * guiScale, 3f * guiScale);
+        }
     }
 
     private static void drawCrosshairDot(float cx, float cy, float d, float ot, float[] fg, float[] out) {

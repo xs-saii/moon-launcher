@@ -288,6 +288,7 @@ public final class FluxImGuiEngine {
                 FluxVectorLib.ox = nx;
                 FluxVectorLib.oy = ny;
                 FluxVectorLib.scale = scale;
+                FluxVectorLib.hudFontScale = 1f;
                 FluxVectorInput.mx = (float) ((mousePixelX - nx) / scale);
                 FluxVectorInput.my = (float) ((mousePixelY - ny) / scale);
 
@@ -366,8 +367,6 @@ public final class FluxImGuiEngine {
                 FluxVectorOverlay.close();
             }
 
-            FluxVectorInput.clearOneShot();
-
             // Safely execute pending screen transitions or world disconnects AFTER ImGui frame is finished
             if (FluxVectorMainMenu.pendingAction != null) {
                 Runnable act = FluxVectorMainMenu.pendingAction;
@@ -396,6 +395,7 @@ public final class FluxImGuiEngine {
             System.err.println("[FluxImGuiEngine] Error during frame render: " + t);
             t.printStackTrace(System.err);
         } finally {
+            FluxVectorInput.clearOneShot();
             FluxVectorNativeButtons.endFrame();
             isRendering = false;
         }

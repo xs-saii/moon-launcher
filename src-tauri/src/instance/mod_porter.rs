@@ -4,7 +4,7 @@ use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use sha1::{Digest, Sha1};
-use tauri::AppHandle;
+use crate::AppHandle;
 
 use crate::paths::FluxPaths;
 use crate::instance::content::{ContentManager, ContentMeta};
@@ -172,7 +172,7 @@ fn parse_jar_metadata(path: &Path) -> Option<JarMetadata> {
     })
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub async fn port_scan_mods(
     source_path: Option<String>,
     source_instance_id: Option<String>,
@@ -444,7 +444,7 @@ pub async fn port_scan_mods(
     })
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-app", tauri::command)]
 pub async fn port_install_mods(
     target_instance_id: String,
     targets: Vec<PortInstallTarget>,
