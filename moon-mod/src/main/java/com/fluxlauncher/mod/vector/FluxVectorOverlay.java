@@ -179,6 +179,12 @@ public final class FluxVectorOverlay {
     }
 
     public static boolean onKey(int key, int action) {
+        if (FluxVectorWorldHost.isOpen()) {
+            if (action == 1 || action == 2) {
+                return FluxVectorWorldHost.handleKey(key);
+            }
+            return true;
+        }
         MinecraftClient mc = MinecraftClient.getInstance();
         boolean inOptions = mc != null && (mc.currentScreen instanceof net.minecraft.client.gui.screen.option.OptionsScreen
                 || (mc.currentScreen instanceof net.minecraft.client.gui.screen.option.GameOptionsScreen
@@ -234,6 +240,10 @@ public final class FluxVectorOverlay {
     }
 
     public static boolean onChar(int cp) {
+        if (FluxVectorWorldHost.isOpen()) {
+            FluxVectorWorldHost.handleChar(cp);
+            return true;
+        }
         if (!visible) return false;
         if (closing) return true;
         try {

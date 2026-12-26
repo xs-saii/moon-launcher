@@ -1,10 +1,9 @@
 package com.fluxlauncher.mod.vector;
 
 import com.fluxlauncher.mod.worldhost.MoonWorldHostManager;
-import imgui.ImGui;
-import imgui.type.ImString;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.world.GameMode;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
@@ -25,22 +24,100 @@ public final class FluxVectorWorldHost {
     private static float openAnim = 0f;
     private static String copiedTag = "";
     private static long copiedUntilMs = 0L;
-    private static final ImString joinInput = new ImString(128);
+    private static String joinBuffer = "";
+    private static boolean joinFocused = false;
 
     public static boolean isOpen() { return open; }
+
+    public static boolean isJoinInputFocused() { return open && activeTab == 1 && joinFocused; }
+
+    public static boolean handleKey(int keyCode) {
+        if (!open) return false;
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+            if (joinFocused && activeTab == 1) {
+                joinFocused = false;
+            } else {
+                close();
+            }
+            FluxVectorInput.playClick();
+            return true;
+        }
+        if (activeTab != 1 || !joinFocused) return false;
+
+        MinecraftClient mc = MinecraftClient.getInstance();
+        long win = (mc != null && mc.getWindow() != null) ? mc.getWindow().getHandle() : 0L;
+        boolean ctrl = win != 0L && (
+                GLFW.glfwGetKey(win, GLFW.GLFW_KEY_LEFT_CONTROL) == GLFW.GLFW_PRESS
+                        || GLFW.glfwGetKey(win, GLFW.GLFW_KEY_RIGHT_CONTROL) == GLFW.GLFW_PRESS);
+
+        if (ctrl && keyCode == GLFW.GLFW_KEY_V) {
+            pasteFromClipboard();
+            return true;
+        }
+        if (ctrl && keyCode == GLFW.GLFW_KEY_BACKSPACE) {
+            joinBuffer = "";
+            FluxVectorInput.playClick();
+            return true;
+        }
+        if (ctrl && keyCode == GLFW.GLFW_KEY_A) {
+            // Quick clear on Ctrl+A + Backspace/type isn't stateful, keep buffer selectable-ready
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_BACKSPACE) {
+            if (!joinBuffer.isEmpty()) {
+                joinBuffer = joinBuffer.substring(0, joinBuffer.length() - 1);
+                FluxVectorInput.playClick();
+            }
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+            MoonWorldHostManager.JoinState jst = MoonWorldHostManager.getJoinState();
+            if (jst != MoonWorldHostManager.JoinState.SENDING && jst != MoonWorldHostManager.JoinState.WAITING) {
+                MoonWorldHostManager.sendJoinRequest(joinBuffer.trim());
+                FluxVectorInput.playClick();
+            }
+            return true;
+        }
+        return true;
+    }
+
+    public static void handleChar(int cp) {
+        if (!open || activeTab != 1 || !joinFocused) return;
+        if (cp >= 32 && cp != 127 && joinBuffer.length() < 128) {
+            joinBuffer += new String(Character.toChars(cp));
+        }
+    }
+
+    private static void pasteFromClipboard() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc == null || mc.keyboard == null) return;
+        String clip = mc.keyboard.getClipboard();
+        if (clip == null || clip.isEmpty()) return;
+        String clean = clip.replaceAll("[\\r\\n\\t]+", "").trim();
+        if (clean.length() > 128) clean = clean.substring(0, 128);
+        if (!clean.isEmpty()) {
+            joinBuffer = clean;
+            FluxVectorInput.playClick();
+        }
+    }
 
     public static void toggle() {
         open = !open;
         if (open) {
             openAnim = 0f;
             copiedTag = "";
+            joinFocused = (activeTab == 1);
             FluxVectorInput.playOpen();
         } else {
+            joinFocused = false;
             FluxVectorInput.playClick();
         }
     }
 
-    public static void close() { open = false; }
+    public static void close() {
+        open = false;
+        joinFocused = false;
+    }
 
     public static void renderTriggerPill(float x, float y, float h, float mx, float my, float dt, float uiScale, boolean inGame) {
         boolean hosting = MoonWorldHostManager.isHosting();
@@ -157,8 +234,8 @@ public final class FluxVectorWorldHost {
             float tabW = (mw - pad * 2f - 10f * uiScale) * 0.5f;
             int reqCnt = MoonWorldHostManager.getPendingRequests().size();
             String hostTabLabel = reqCnt > 0 ? "Host World (" + reqCnt + ")" : "Host World";
-            renderTab(x + pad, tabY, tabW, tabH, hostTabLabel, activeTab == 0, mx, my, uiScale, () -> activeTab = 0);
-            renderTab(x + pad + tabW + 10f * uiScale, tabY, tabW, tabH, "Join World", activeTab == 1, mx, my, uiScale, () -> activeTab = 1);
+            renderTab(x + pad, tabY, tabW, tabH, hostTabLabel, activeTab == 0, mx, my, uiScale, () -> { activeTab = 0; joinFocused = false; });
+            renderTab(x + pad + tabW + 10f * uiScale, tabY, tabW, tabH, "Join World", activeTab == 1, mx, my, uiScale, () -> { activeTab = 1; joinFocused = true; });
 
             float bodyX = x + pad;
             float bodyY = tabY + tabH + 16f * uiScale;
@@ -427,13 +504,48 @@ public final class FluxVectorWorldHost {
 
         float inputY = y + 22f * uiScale;
         float inputH = 42f * uiScale;
-        fillRect(x, inputY, w, inputH, 10f * uiScale, new float[]{0.03f, 0.033f, 0.042f, 0.96f});
-        strokeRect(x, inputY, w, inputH, 10f * uiScale, 1.2f, withAlpha(WHITE, 0.20f));
+        float pasteW = 64f * uiScale;
+        float pasteH = 26f * uiScale;
+        float pasteX = x + w - pasteW - 8f * uiScale;
+        float pasteY = inputY + (inputH - pasteH) * 0.5f;
+        boolean inputHov = mx >= x && mx <= x + w && my >= inputY && my <= inputY + inputH;
+        boolean pasteHov = mx >= pasteX && mx <= pasteX + pasteW && my >= pasteY && my <= pasteY + pasteH;
 
-        ImGui.setCursorScreenPos(x + 12f * uiScale, inputY + 11f * uiScale);
-        ImGui.pushItemWidth(w - 24f * uiScale);
-        ImGui.inputTextWithHint("##wh_join_input", "MOON-XXXXXX  or  abc.e4mc.link", joinInput);
-        ImGui.popItemWidth();
+        if (FluxVectorInput.clicked) {
+            if (pasteHov) {
+                joinFocused = true;
+                pasteFromClipboard();
+            } else {
+                joinFocused = inputHov;
+            }
+        }
+
+        fillRect(x, inputY, w, inputH, 10f * uiScale, new float[]{0.03f, 0.033f, 0.042f, 0.96f});
+        strokeRect(x, inputY, w, inputH, 10f * uiScale, joinFocused ? 1.5f : 1.15f,
+                withAlpha(WHITE, joinFocused ? 0.55f : (inputHov ? 0.30f : 0.18f)));
+
+        boolean showCaret = joinFocused && ((System.currentTimeMillis() / 500L) % 2L == 0L);
+        float textX = x + 14f * uiScale;
+        float textMaxW = w - pasteW - 34f * uiScale;
+        boolean empty = joinBuffer.isEmpty();
+        String shown = empty ? "MOON-XXXXXX  or  abc.e4mc.link" : joinBuffer;
+        float[] col = empty ? COLOR_TEXT_MUTED : WHITE;
+        float[] sz = textSize(shown, 4);
+        float ty = inputY + (inputH - sz[1]) * 0.5f;
+
+        pushClip(textX, inputY + 2f, textMaxW, inputH - 4f);
+        text(shown, textX, ty, 4, col);
+        if (showCaret) {
+            float cx = empty ? textX : (textX + textSize(joinBuffer, 4)[0] + 1.5f);
+            float cy = inputY + 11f * uiScale;
+            fillRect(cx, cy, 1.8f, inputH - 22f * uiScale, 0.9f, WHITE);
+        }
+        popClip();
+
+        // Inline Paste button
+        fillRect(pasteX, pasteY, pasteW, pasteH, 7f * uiScale, new float[]{1f, 1f, 1f, pasteHov ? 0.16f : 0.08f});
+        strokeRect(pasteX, pasteY, pasteW, pasteH, 7f * uiScale, 1f, withAlpha(WHITE, pasteHov ? 0.32f : 0.14f));
+        textBox("Paste", pasteX, pasteY, pasteW, pasteH, 3, pasteHov ? WHITE : COLOR_TEXT_SECONDARY, true, true);
 
         float btnY = inputY + inputH + 16f * uiScale;
         MoonWorldHostManager.JoinState jst = MoonWorldHostManager.getJoinState();
@@ -441,7 +553,7 @@ public final class FluxVectorWorldHost {
 
         if (!waiting) {
             if (actionBtn(x, btnY, w, 44f * uiScale, "Send Join Request", true, mx, my, uiScale)) {
-                MoonWorldHostManager.sendJoinRequest(joinInput.get());
+                MoonWorldHostManager.sendJoinRequest(joinBuffer.trim());
             }
         } else {
             if (actionBtn(x, btnY, w, 44f * uiScale, "Cancel Request", false, mx, my, uiScale)) {
